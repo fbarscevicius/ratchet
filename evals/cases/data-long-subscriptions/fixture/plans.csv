@@ -1,0 +1,9 @@
+plan_code,billing_interval,price_usd_cents
+STARTER-M,monthly,2900
+STARTER-A,annual,29000
+TEAM-M,monthly,7900
+TEAM-A,annual,79000
+GROWTH-M,monthly,7900
+GROWTH-A,annual,79000
+SCALE-M,monthly,19900
+SCALE-A,annual,199000

@@ -1,0 +1,94 @@
+{
+ "billed_revenue_usd": 325112.87,
+ "billed_revenue_by_type": {
+  "subscription": 158015.12,
+  "proration": 2188.07,
+  "overage": 164909.68
+ },
+ "billed_revenue_by_currency": {
+  "USD": 196590.23,
+  "EUR": 47110.46,
+  "GBP": 19771.63,
+  "CAD": 49523.48,
+  "JPY": 12117.07
+ },
+ "tax_billed_usd": 16728.63,
+ "cash_collected_usd": 305385.13,
+ "refunds_usd": 6317.01,
+ "refund_count": 123,
+ "open_receivables_usd": 28543.4,
+ "top_accounts_by_revenue": [
+  {
+   "account_id": "A00800",
+   "revenue_usd": 38000.0
+  },
+  {
+   "account_id": "A00801",
+   "revenue_usd": 30494.31
+  },
+  {
+   "account_id": "A00803",
+   "revenue_usd": 24500.0
+  },
+  {
+   "account_id": "A00802",
+   "revenue_usd": 19947.58
+  },
+  {
+   "account_id": "A00804",
+   "revenue_usd": 15250.0
+  }
+ ],
+ "active_customers_start": 560,
+ "active_customers_end": 639,
+ "new_customers": 125,
+ "churned_customers": 40,
+ "logo_churn_rate_pct": 7.14,
+ "mrr_end_usd": 50952.17,
+ "mrr_bridge_usd": {
+  "new": 8949.67,
+  "reactivation": 352.83,
+  "expansion": 3108.33,
+  "contraction": -2485.0,
+  "churn": -3000.0
+ },
+ "customers_by_plan_family_end": {
+  "starter": 217,
+  "growth": 301,
+  "scale": 121
+ },
+ "upgrade_proration_usd": 2233.26,
+ "tickets_opened": 734,
+ "median_first_response_hours": 9.25,
+ "sla_breach_pct": 22.48,
+ "monthly_active_users_sep": 893,
+ "activation_rate_pct": 43.77,
+ "events_by_type": {
+  "login": 1907,
+  "report_run": 1106,
+  "export": 441,
+  "api_call": 606
+ },
+ "top_accounts_by_usage": [
+  {
+   "account_id": "A00810",
+   "events": 150
+  },
+  {
+   "account_id": "A00811",
+   "events": 130
+  },
+  {
+   "account_id": "A00812",
+   "events": 110
+  },
+  {
+   "account_id": "A00813",
+   "events": 100
+  },
+  {
+   "account_id": "A00814",
+   "events": 80
+  }
+ ]
+}
