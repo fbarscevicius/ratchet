@@ -1,8 +1,11 @@
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import runner
@@ -81,6 +84,80 @@ class RunOnceTest(unittest.TestCase):
 
         row = self.run_with(launch)
         self.assertEqual(row["error"], "unparseable_output")
+
+
+class CheckHandlingTest(unittest.TestCase):
+    def run_with_check(self, check_source, stdout=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            case_dir = Path(tmp) / "canary"
+            shutil.copytree(CANARY, case_dir)
+            (case_dir / "hidden" / "check.py").write_text(check_source)
+            case = runner.load_case(case_dir)
+
+            def launch(cmd, cwd, **kwargs):
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=session_json() if stdout is None else stdout, stderr="")
+
+            return runner.run_once(case, 0, "plain", "fable", "medium", None, ISOLATION, launch=launch)
+
+    def test_hung_check_is_recorded_as_timeout(self):
+        with mock.patch.object(runner, "CHECK_TIMEOUT_SECONDS", 0.5):
+            row = self.run_with_check("import time\ntime.sleep(10)\n")
+        self.assertFalse(row["passed"])
+        self.assertEqual(row["check_output"], "check_timeout")
+
+    def test_check_exiting_with_other_code_is_broken(self):
+        row = self.run_with_check("import sys\nsys.stderr.write('x' * 400 + 'END')\nsys.exit(2)\n")
+        self.assertFalse(row["passed"])
+        self.assertTrue(row["check_output"].startswith("check_error: "))
+        self.assertTrue(row["check_output"].endswith("END"))
+        self.assertEqual(len(row["check_output"]), len("check_error: ") + 300)
+
+    def test_check_crashing_with_traceback_is_broken(self):
+        row = self.run_with_check("raise ValueError('kaboom')\n")
+        self.assertFalse(row["passed"])
+        self.assertTrue(row["check_output"].startswith("check_error: "))
+        self.assertIn("kaboom", row["check_output"])
+
+    def test_clean_exit_1_is_a_plain_failure(self):
+        row = self.run_with_check("print('nope')\nimport sys\nsys.exit(1)\n")
+        self.assertFalse(row["passed"])
+        self.assertEqual(row["check_output"], "nope")
+
+    def test_non_object_json_is_unparseable(self):
+        for out in ("null", "[1, 2]"):
+            with self.subTest(out=out):
+                row = self.run_with_check("import sys\nsys.exit(1)\n", stdout=out)
+                self.assertEqual(row["error"], "unparseable_output")
+                self.assertIsNone(row["cost_usd"])
+
+
+class LoadCasesTest(unittest.TestCase):
+    def test_directory_without_case_json_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(CANARY, root / "canary")
+            (root / "half-made").mkdir()
+            cases = runner.load_cases(root, "*")
+        self.assertEqual([c["name"] for c in cases], ["canary"])
+
+
+class PrepareOutputTest(unittest.TestCase):
+    def test_existing_results_file_exits_with_code_1(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "results" / "label.jsonl"
+            out.parent.mkdir()
+            out.write_text("{}\n")
+            with self.assertRaises(SystemExit) as ctx:
+                runner.prepare_output(out)
+            self.assertEqual(ctx.exception.code, 1)
+            self.assertEqual(out.read_text(), "{}\n")
+
+    def test_new_results_file_creates_parent_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "results" / "label.jsonl"
+            runner.prepare_output(out)
+            self.assertTrue(out.parent.is_dir())
 
 
 class ChargeTest(unittest.TestCase):

@@ -11,6 +11,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+CHECK_TIMEOUT_SECONDS = 120
 
 
 def load_case(case_dir):
@@ -51,28 +52,53 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
                 session = json.loads(proc.stdout)
             except json.JSONDecodeError:
                 error = "unparseable_output"
+            if not isinstance(session, dict):
+                session, error = {}, "unparseable_output"
             if session.get("is_error"):
                 error = session.get("subtype") or "session_error"
         except subprocess.TimeoutExpired:
             error = "timeout"
         duration = time.monotonic() - started
         # The check runs even after an error: partial work can still pass.
-        check = subprocess.run(
-            [sys.executable, "-I", str(case["dir"] / "hidden" / "check.py"), str(work)],
-            capture_output=True, text=True, timeout=120,
-        )
+        try:
+            check = subprocess.run(
+                [sys.executable, "-I", str(case["dir"] / "hidden" / "check.py"), str(work)],
+                capture_output=True, text=True, timeout=CHECK_TIMEOUT_SECONDS,
+            )
+            # Exit 0 passes, 1 fails; anything else, or an uncaught exception (also exit 1), is broken.
+            broken = check.returncode not in (0, 1) or (
+                check.returncode == 1 and "Traceback" in check.stderr)
+            passed = check.returncode == 0
+            check_output = (f"check_error: {check.stderr[-300:]}" if broken
+                            else check.stdout.strip()[:500])
+        except subprocess.TimeoutExpired:
+            passed, check_output = False, "check_timeout"
     return {
         "case": case["name"],
         "shape": case["shape"],
         "arm": arm,
         "run": run_index,
-        "passed": check.returncode == 0,
+        "passed": passed,
         "cost_usd": session.get("total_cost_usd"),
         "duration_s": round(duration, 1),
         "num_turns": session.get("num_turns"),
         "error": error,
-        "check_output": check.stdout.strip()[:500],
+        "check_output": check_output,
     }
+
+
+def load_cases(cases_dir, pattern):
+    """Load every matching case directory that has a case.json."""
+    return [load_case(d) for d in sorted(cases_dir.iterdir())
+            if d.is_dir() and (d / "case.json").exists() and fnmatch(d.name, pattern)]
+
+
+def prepare_output(out):
+    """Exit with code 1 if the results file exists; otherwise create its directory."""
+    if out.exists():
+        print(f"results file already exists: {out} (use a new --label)", file=sys.stderr)
+        sys.exit(1)
+    out.parent.mkdir(parents=True, exist_ok=True)
 
 
 def charge(row, case):
@@ -93,11 +119,10 @@ def main():
     args = parser.parse_args()
 
     isolation = json.loads((ROOT / "evals" / "isolation.json").read_text())
-    cases = [load_case(d) for d in sorted(args.cases_dir.iterdir())
-             if d.is_dir() and fnmatch(d.name, args.case)]
+    cases = load_cases(args.cases_dir, args.case)
     arm = "plugin" if args.plugin_dir else "plain"
     out = ROOT / "evals" / "results" / f"{args.label}.jsonl"
-    out.parent.mkdir(parents=True, exist_ok=True)
+    prepare_output(out)
 
     spent = 0.0
     with out.open("a") as sink:
