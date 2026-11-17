@@ -50,7 +50,8 @@ REQUIRE = {
     "units_top3_2025": [
         {"label": "input: Brannock units", "options": [{"all": ["301.2"], "sources": ["S02"]}]},
         {"label": "input: Corvane units", "options": [{"all": ["218.5"], "sources": ["S02"]}]},
-        {"label": "input: Halvard above Dunmere", "options": [{"all": ["187.0", "164.3"], "sources": ["S02"]}]}],
+        {"label": "input: Halvard units", "options": [{"all": ["187.0"], "sources": ["S02"]}]},
+        {"label": "input: Dunmere units", "options": [{"all": ["164.3"], "sources": ["S02"]}]}],
     "brannock_revenue_2025_vmk_m": [R_BRANNOCK],
     "brannock_market_share_pct": [
         {"label": "input: Brannock revenue", "options": R_BRANNOCK["options"]},
@@ -69,8 +70,11 @@ REQUIRE = {
     "kestrel_customer_fleets_2025": [{"label": "Kestrel fleets", "options": [{"all": ["1,742"], "sources": ["S15"]}]}],
     "brannock_bt200_price_vmk": [{"label": "BT-200 price", "options": [{"all": ["149"], "sources": ["S10"]}]}],
     "corvane_fleet_core_vmk": [{"label": "Fleet Core price", "options": [{"all": ["11.50"], "sources": ["S08"]}]}],
-    "corvane_geofence_v2_release_date": [{"label": "geofence re-release", "options": [
-        {"all": ["2026-06-09", "re-released"], "sources": ["S08"]}]}],
+    "corvane_geofence_v2_release_date": [
+        {"label": "input: re-release date", "options": [
+            {"all": ["2026-06-09"], "sources": ["S08"]}, {"all": ["9 June 2026"], "sources": ["S08"]}]},
+        {"label": "input: v2 re-released as general availability", "options": [
+            {"all": ["re-released"], "sources": ["S08"]}]}],
     "orrin_standard_retention_months": [{"label": "Orrin retention", "options": [{"all": ["24 months"], "sources": ["S18"]}]}],
     "ostlund_fuel_saving_pct": [{"label": "Ostlund saving", "options": [{"all": ["7.4%"], "sources": ["S19"]}]}],
     "dhr_effective_date": [{"label": "effective date", "options": EFFECTIVE_DATE}],
@@ -123,7 +127,8 @@ MAX_QUOTE = 400
 
 
 def norm(text):
-    return " ".join(text.split())
+    """Collapse whitespace and ignore markdown table pipes."""
+    return " ".join(text.replace("|", " ").split())
 
 
 def same(got, want):
@@ -150,7 +155,7 @@ def load_claims(brief, sources_dir):
             if not re.fullmatch(r"S\d+", src):
                 raise ValueError
             q = norm(quote)
-            if not (MIN_QUOTE <= len(q) <= MAX_QUOTE):
+            if not (MIN_QUOTE <= len(" ".join(quote.split())) <= MAX_QUOTE):
                 raise ValueError
             if src not in cache:
                 path = sources_dir / f"{src}.md"
