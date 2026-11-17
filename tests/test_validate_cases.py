@@ -5,8 +5,10 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import runner
 import validate_cases
 
 CANARY = Path(__file__).resolve().parent / "cases" / "canary"
@@ -60,7 +62,33 @@ class ValidateCaseTest(unittest.TestCase):
 
     def test_check_with_odd_exit_code_on_fixture_is_broken(self):
         problems = self.problems_with_check("import sys\nsys.exit(2)\n")
-        self.assertTrue(any(p.startswith("check is broken on the untouched fixture") for p in problems))
+        self.assertIn("check is broken on the untouched fixture: rc=2", problems)
+
+    def test_traceback_text_on_stderr_with_exit_1_is_a_plain_failure(self):
+        src = ("import sys\nfrom pathlib import Path\n"
+               "if (Path(sys.argv[1]) / 'answer.txt').exists():\n    sys.exit(0)\n"
+               "sys.stderr.write('Traceback (most recent call last):\\n')\nsys.exit(1)\n")
+        self.assertEqual(self.problems_with_check(src), [])
+
+    def test_unreadable_score_line_is_reported(self):
+        sources = {
+            "fixture": ("import sys\nfrom pathlib import Path\n"
+                        "if (Path(sys.argv[1]) / 'answer.txt').exists():\n    sys.exit(0)\n"
+                        "print('SCORE three/4')\nsys.exit(1)\n"),
+            "solution": ("import sys\nfrom pathlib import Path\n"
+                         "if (Path(sys.argv[1]) / 'answer.txt').exists():\n"
+                         "    print('SCORE 5/4')\n    print('ok')\n    sys.exit(0)\n"
+                         "sys.exit(1)\n"),
+        }
+        for where, src in sources.items():
+            with self.subTest(where=where):
+                self.assertIn("check prints an unreadable SCORE line", self.problems_with_check(src))
+
+    def test_fractional_max_turns_is_reported(self):
+        case = self.copy()
+        (case / "case.json").write_text(
+            '{"shape": "code", "max_budget_usd": 1, "max_turns": 2.5, "timeout_seconds": 60}')
+        self.assertIn("max_turns must be an integer", validate_cases.validate_case(case))
 
     def test_check_that_crashes_on_solution_is_broken(self):
         src = ("import sys\nfrom pathlib import Path\n"
@@ -71,10 +99,8 @@ class ValidateCaseTest(unittest.TestCase):
         self.assertNotIn("check fails on the reference solution", problems)
 
     def test_check_timeout_is_broken(self):
-        old = validate_cases.CHECK_TIMEOUT_SECONDS
-        validate_cases.CHECK_TIMEOUT_SECONDS = 1
-        self.addCleanup(setattr, validate_cases, "CHECK_TIMEOUT_SECONDS", old)
-        problems = self.problems_with_check("import time\ntime.sleep(30)\n")
+        with mock.patch.object(runner, "CHECK_TIMEOUT_SECONDS", 1):
+            problems = self.problems_with_check("import time\ntime.sleep(5)\n")
         self.assertIn("check is broken on the untouched fixture: timeout", problems)
 
     def test_invalid_json_is_reported(self):
@@ -118,8 +144,8 @@ class ValidateCaseTest(unittest.TestCase):
 class MainTest(unittest.TestCase):
     def run_main(self, path):
         out = io.StringIO()
-        with redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
-            sys.argv = ["validate_cases.py", str(path)]
+        with redirect_stdout(out), self.assertRaises(SystemExit) as ctx, \
+                mock.patch.object(sys, "argv", ["validate_cases.py", str(path)]):
             validate_cases.main()
         return ctx.exception.code, out.getvalue()
 

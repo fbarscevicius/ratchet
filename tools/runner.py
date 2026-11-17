@@ -13,6 +13,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECK_TIMEOUT_SECONDS = 120
+DETAIL_CHARS = 500
+# Runs check.py as __main__ with argv [check.py, work]; an uncaught exception exits 3, SystemExit keeps its code.
+CHECK_WRAPPER = """import runpy, sys, traceback
+sys.argv = sys.argv[1:]
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+except SystemExit:
+    raise
+except BaseException:
+    traceback.print_exc()
+    sys.exit(3)
+"""
 
 
 def load_case(case_dir):
@@ -40,15 +52,28 @@ def build_command(case, model, effort, plugin_dir, flags):
 SCORE_LINE = re.compile(r"\s*SCORE (\d+)/(\d+)\s*")
 
 
-def parse_score(stdout, passed):
-    """Fraction from the last valid SCORE line, else 1.0 if passed and 0.0 if not."""
-    for line in reversed(stdout.splitlines()):
-        match = SCORE_LINE.fullmatch(line)
-        if match:
-            got, total = int(match[1]), int(match[2])
-            if total > 0 and got <= total:
-                return got / total
-    return 1.0 if passed else 0.0
+def parse_score(stdout):
+    """Fraction k/n when the final non-blank line is a valid `SCORE k/n`, else None."""
+    lines = [line for line in stdout.splitlines() if line.strip()]
+    match = SCORE_LINE.fullmatch(lines[-1]) if lines else None
+    if match:
+        got, total = int(match[1]), int(match[2])
+        if 0 < total and got <= total:
+            return got / total
+    return None
+
+
+def run_check(check, work):
+    """Run a hidden check on work; return (outcome, stdout, detail), outcome being pass, fail or broken."""
+    try:
+        proc = subprocess.run([sys.executable, "-I", "-c", CHECK_WRAPPER, str(check), str(work)],
+                              capture_output=True, text=True, timeout=CHECK_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        return "broken", "", "timeout"
+    if proc.returncode in (0, 1):
+        return ("pass" if proc.returncode == 0 else "fail"), proc.stdout, proc.stdout.strip()[:DETAIL_CHARS]
+    stderr = proc.stderr.strip()[-DETAIL_CHARS:]
+    return "broken", proc.stdout, f"rc={proc.returncode}: {stderr}" if stderr else f"rc={proc.returncode}"
 
 
 def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=subprocess.run,
@@ -75,36 +100,33 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
         except subprocess.TimeoutExpired:
             error = "timeout"
         duration = time.monotonic() - started
-        check_stdout = ""
         # The check runs even after an error: partial work can still pass.
-        try:
-            check = subprocess.run(
-                [sys.executable, "-I", str(case["dir"] / "hidden" / "check.py"), str(work)],
-                capture_output=True, text=True, timeout=CHECK_TIMEOUT_SECONDS,
-            )
-            # Exit 0 passes, 1 fails; anything else, or an uncaught exception (also exit 1), is broken.
-            broken = check.returncode not in (0, 1) or (
-                check.returncode == 1 and "Traceback" in check.stderr)
-            passed = check.returncode == 0
-            check_stdout = check.stdout
-            # A failing exit never earns a full score; a passing exit always does.
-            score = 0.0 if broken else 1.0 if passed else parse_score(check.stdout, False)
-            if not passed and score == 1.0:
-                score = 0.0
-            check_output = (f"check_error: {check.stderr[-300:]}" if broken
-                            else check.stdout.strip()[:500])
-        except subprocess.TimeoutExpired:
-            passed, score, check_output = False, 0.0, "check_timeout"
+        outcome, check_stdout, detail = run_check(case["dir"] / "hidden" / "check.py", work)
+        passed = outcome == "pass"
+        partial = parse_score(check_stdout) if outcome == "fail" else None
+        # A failing exit never earns a full score; a broken check or timeout earns nothing.
+        score = 1.0 if passed else partial if partial is not None and partial < 1.0 else 0.0
+        if outcome != "broken":
+            check_output = detail
+        else:
+            check_output = "check_timeout" if detail == "timeout" else f"check_error: {detail}"
         kept = None
         if keep_dir is not None and not passed:
             dest = Path(keep_dir) / f"{case['name']}-run{run_index}"
-            if dest.exists():
-                shutil.rmtree(dest)
-            shutil.copytree(work, dest)
-            if isinstance(session.get("result"), str):
-                (dest / "_session_result.txt").write_text(session["result"])
-            (dest / "_check_output.txt").write_text(check_stdout)
-            kept = str(dest)
+            try:
+                if dest.exists():
+                    shutil.rmtree(dest)
+                shutil.copytree(work, dest, symlinks=True)
+                # Links copied from the session must not redirect these writes outside dest.
+                for name in ("_session_result.txt", "_check_output.txt"):
+                    (dest / name).unlink(missing_ok=True)
+                if isinstance(session.get("result"), str):
+                    (dest / "_session_result.txt").write_text(session["result"])
+                (dest / "_check_output.txt").write_text(check_stdout)
+                kept = str(dest)
+            except Exception as exc:
+                note = f"keep_failed: {exc}"[:DETAIL_CHARS]
+                error = f"{error}; {note}" if error else note
     return {
         "case": case["name"],
         "shape": case["shape"],
@@ -127,20 +149,12 @@ def load_cases(cases_dir, pattern):
             if d.is_dir() and (d / "case.json").exists() and fnmatch(d.name, pattern)]
 
 
-def prepare_output(out):
-    """Exit with code 1 if the results file exists; otherwise create its directory."""
-    if out.exists():
-        print(f"results file already exists: {out} (use a new --label)", file=sys.stderr)
-        sys.exit(1)
-    out.parent.mkdir(parents=True, exist_ok=True)
-
-
 def charge(row, case):
     """Cost to count against the total cap; unknown cost counts as the case cap."""
     return row["cost_usd"] if row["cost_usd"] is not None else case["max_budget_usd"]
 
 
-def main():
+def main(argv=None, launch=subprocess.run):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--label", required=True)
     parser.add_argument("--cases-dir", type=Path, default=ROOT / "evals" / "cases")
@@ -151,24 +165,29 @@ def main():
     parser.add_argument("--plugin-dir", type=Path)
     parser.add_argument("--max-total-usd", type=float, default=25.0)
     parser.add_argument("--keep-failed", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     isolation = json.loads((ROOT / "evals" / "isolation.json").read_text())
     cases = load_cases(args.cases_dir, args.case)
     arm = "plugin" if args.plugin_dir else "plain"
     out = ROOT / "evals" / "results" / f"{args.label}.jsonl"
-    prepare_output(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        sink = out.open("x")
+    except FileExistsError:
+        print(f"results file already exists: {out} (use a new --label)", file=sys.stderr)
+        sys.exit(1)
     keep_dir = ROOT / "evals" / "results" / "artifacts" / args.label if args.keep_failed else None
 
     spent = 0.0
-    with out.open("a") as sink:
+    with sink:
         for case in cases:
             for run_index in range(args.runs):
                 if spent + case["max_budget_usd"] > args.max_total_usd:
                     print(f"stopped: total cap {args.max_total_usd} reached at {spent:.2f}")
                     sys.exit(2)
                 row = run_once(case, run_index, arm, args.model, args.effort,
-                               args.plugin_dir, isolation, keep_dir=keep_dir)
+                               args.plugin_dir, isolation, launch=launch, keep_dir=keep_dir)
                 spent += charge(row, case)
                 sink.write(json.dumps(row) + "\n")
                 sink.flush()

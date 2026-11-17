@@ -1,9 +1,11 @@
+import io
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -85,6 +87,15 @@ class RunOnceTest(unittest.TestCase):
         row = self.run_with(launch)
         self.assertEqual(row["error"], "unparseable_output")
 
+    def test_session_error_takes_its_subtype(self):
+        for extra, want in (({"subtype": "error_max_turns"}, "error_max_turns"), ({}, "session_error")):
+            with self.subTest(want=want):
+                def launch(cmd, cwd, **kwargs):
+                    return subprocess.CompletedProcess(
+                        cmd, 0, stdout=session_json(is_error=True, **extra), stderr="")
+
+                self.assertEqual(self.run_with(launch)["error"], want)
+
 
 class KeepDirTest(unittest.TestCase):
     def run_kept(self, writes_answer, keep_dir, result="all done"):
@@ -125,9 +136,57 @@ class KeepDirTest(unittest.TestCase):
         self.assertFalse(row["passed"])
         self.assertIsNone(row["kept"])
 
+    def keep_with(self, launch, keep_dir):
+        case = runner.load_case(CANARY)
+        return runner.run_once(case, 0, "plain", "fable", "medium", None, ISOLATION,
+                               launch=launch, keep_dir=keep_dir)
+
+    def test_dangling_link_is_kept_as_a_link(self):
+        def launch(cmd, cwd, **kwargs):
+            (Path(cwd) / "dangling").symlink_to(Path(cwd) / "missing")
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "artifacts" / "canary-run0"
+            row = self.keep_with(launch, Path(tmp) / "artifacts")
+            self.assertEqual(row["kept"], str(dest))
+            self.assertTrue((dest / "dangling").is_symlink())
+
+    def test_failure_while_keeping_still_returns_the_row(self):
+        def ok(cmd, cwd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        def hang(cmd, cwd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, 1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            blocker = Path(tmp) / "artifacts"
+            blocker.write_text("a file where the keep directory should be")
+            for launch, prefix, cost in ((ok, "keep_failed: ", 0.12), (hang, "timeout; keep_failed: ", None)):
+                with self.subTest(prefix=prefix):
+                    row = self.keep_with(launch, blocker)
+                    self.assertIsNone(row["kept"])
+                    self.assertTrue(row["error"].startswith(prefix), row["error"])
+                    self.assertEqual(row["cost_usd"], cost)
+
+    def test_kept_output_files_do_not_write_through_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            outside = Path(tmp) / "outside.txt"
+            outside.write_text("untouched")
+
+            def launch(cmd, cwd, **kwargs):
+                for name in ("_check_output.txt", "_session_result.txt"):
+                    (Path(cwd) / name).symlink_to(outside)
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=session_json(result="all done"), stderr="")
+
+            row = self.keep_with(launch, Path(tmp) / "artifacts")
+            self.assertEqual(outside.read_text(), "untouched")
+            self.assertEqual((Path(row["kept"]) / "_session_result.txt").read_text(), "all done")
+
 
 class CheckHandlingTest(unittest.TestCase):
-    def run_with_check(self, check_source, stdout=None):
+    def run_with_check(self, check_source, stdout=None, keep_dir=None):
         with tempfile.TemporaryDirectory() as tmp:
             case_dir = Path(tmp) / "canary"
             shutil.copytree(CANARY, case_dir)
@@ -138,31 +197,35 @@ class CheckHandlingTest(unittest.TestCase):
                 return subprocess.CompletedProcess(
                     cmd, 0, stdout=session_json() if stdout is None else stdout, stderr="")
 
-            return runner.run_once(case, 0, "plain", "fable", "medium", None, ISOLATION, launch=launch)
+            return runner.run_once(case, 0, "plain", "fable", "medium", None, ISOLATION,
+                                   launch=launch, keep_dir=keep_dir)
 
-    def test_hung_check_is_recorded_as_timeout(self):
+    def test_hung_check_is_recorded_as_timeout_and_scores_zero(self):
         with mock.patch.object(runner, "CHECK_TIMEOUT_SECONDS", 0.5):
             row = self.run_with_check("import time\ntime.sleep(10)\n")
         self.assertFalse(row["passed"])
         self.assertEqual(row["check_output"], "check_timeout")
+        self.assertEqual(row["score"], 0.0)
 
     def test_check_exiting_with_other_code_is_broken(self):
-        row = self.run_with_check("import sys\nsys.stderr.write('x' * 400 + 'END')\nsys.exit(2)\n")
+        row = self.run_with_check("import sys\nsys.stderr.write('x' * 900 + 'END')\nsys.exit(2)\n")
         self.assertFalse(row["passed"])
-        self.assertTrue(row["check_output"].startswith("check_error: "))
+        self.assertTrue(row["check_output"].startswith("check_error: rc=2: x"))
         self.assertTrue(row["check_output"].endswith("END"))
-        self.assertEqual(len(row["check_output"]), len("check_error: ") + 300)
+        self.assertEqual(len(row["check_output"]), len("check_error: rc=2: ") + runner.DETAIL_CHARS)
 
     def test_check_crashing_with_traceback_is_broken(self):
         row = self.run_with_check("raise ValueError('kaboom')\n")
         self.assertFalse(row["passed"])
-        self.assertTrue(row["check_output"].startswith("check_error: "))
+        self.assertTrue(row["check_output"].startswith("check_error: rc=3: "))
         self.assertIn("kaboom", row["check_output"])
 
-    def test_clean_exit_1_is_a_plain_failure(self):
-        row = self.run_with_check("print('nope')\nimport sys\nsys.exit(1)\n")
-        self.assertFalse(row["passed"])
-        self.assertEqual(row["check_output"], "nope")
+    def test_traceback_text_on_stderr_keeps_a_scored_failure(self):
+        row = self.run_with_check(
+            "import sys\nprint('SCORE 3/4')\n"
+            "sys.stderr.write('Traceback (most recent call last):\\n  noise\\n')\nsys.exit(1)\n")
+        self.assertEqual(row["check_output"], "SCORE 3/4")
+        self.assertEqual(row["score"], 0.75)
 
     def test_non_object_json_is_unparseable(self):
         for out in ("null", "[1, 2]"):
@@ -179,6 +242,10 @@ class CheckHandlingTest(unittest.TestCase):
         row = self.run_with_check("print('SCORE 3/4')\nimport sys\nsys.exit(1)\n")
         self.assertEqual(row["score"], 0.75)
 
+    def test_score_line_that_is_not_last_is_ignored(self):
+        row = self.run_with_check("print('SCORE 3/4')\nprint('FAIL after')\nimport sys\nsys.exit(1)\n")
+        self.assertEqual(row["score"], 0.0)
+
     def test_failing_exit_with_full_line_is_zero(self):
         row = self.run_with_check("print('SCORE 4/4')\nimport sys\nsys.exit(1)\n")
         self.assertEqual(row["score"], 0.0)
@@ -187,21 +254,56 @@ class CheckHandlingTest(unittest.TestCase):
         row = self.run_with_check("print('SCORE 3/4')\nraise ValueError('x')\n")
         self.assertEqual(row["score"], 0.0)
 
-    def test_check_timeout_scores_zero(self):
-        with mock.patch.object(runner, "CHECK_TIMEOUT_SECONDS", 0.5):
-            row = self.run_with_check("import time\ntime.sleep(10)\n")
-        self.assertEqual(row["score"], 0.0)
+    def test_broken_or_hung_check_run_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.subTest("broken"):
+                row = self.run_with_check("raise ValueError('x')\n", keep_dir=Path(tmp) / "a")
+                self.assertEqual(row["kept"], str(Path(tmp) / "a" / "canary-run0"))
+            with self.subTest("timeout"), mock.patch.object(runner, "CHECK_TIMEOUT_SECONDS", 0.5):
+                row = self.run_with_check("import time\ntime.sleep(10)\n", keep_dir=Path(tmp) / "b")
+                self.assertEqual(row["kept"], str(Path(tmp) / "b" / "canary-run0"))
+
+
+class RunCheckTest(unittest.TestCase):
+    def run_source(self, source):
+        with tempfile.TemporaryDirectory() as tmp:
+            check = Path(tmp) / "check.py"
+            check.write_text(source)
+            return runner.run_check(check, Path(tmp))
+
+    def test_outcomes_follow_the_exit_code(self):
+        cases = [
+            ("import sys\nprint('fine')\nsys.exit(0)\n", "pass"),
+            ("def f():\n    raise SystemExit(1)\nf()\n", "fail"),
+            ("raise SystemExit(2)\n", "broken"),
+            ("print('partial')\nraise KeyError('k')\n", "broken"),
+        ]
+        for source, want in cases:
+            with self.subTest(want=want, source=source):
+                self.assertEqual(self.run_source(source)[0], want)
+
+    def test_crash_keeps_stdout_and_reports_exit_code_3(self):
+        outcome, stdout, detail = self.run_source("print('partial')\nraise KeyError('k')\n")
+        self.assertEqual((outcome, stdout), ("broken", "partial\n"))
+        self.assertTrue(detail.startswith("rc=3: Traceback"), detail)
+        self.assertIn("KeyError", detail)
+
+    def test_check_sees_the_work_dir_as_its_first_argument(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            check = Path(tmp) / "check.py"
+            check.write_text("import sys\nprint(sys.argv[1])\nprint(__name__)\n")
+            self.assertEqual(runner.run_check(check, Path(tmp) / "work")[1],
+                             f"{Path(tmp) / 'work'}\n__main__\n")
 
 
 class ParseScoreTest(unittest.TestCase):
-    def test_last_valid_score_line_wins(self):
-        self.assertEqual(runner.parse_score("SCORE 1/4\nnoise\n  SCORE 23/26  \n", True), 23 / 26)
+    def test_final_non_blank_line_is_read(self):
+        self.assertEqual(runner.parse_score("SCORE 1/4\nnoise\n  SCORE 23/26  \n\n"), 23 / 26)
 
-    def test_missing_or_invalid_line_falls_back_to_passed(self):
-        for out in ("", "SCORE 3/0", "SCORE 5/4", "see SCORE 1/2 here", "SCORE 1/2 extra"):
+    def test_missing_invalid_or_not_last_line_is_none(self):
+        for out in ("", "SCORE 3/0", "SCORE 5/4", "see SCORE 1/2 here", "SCORE 1/2 extra", "SCORE 1/4\nnoise"):
             with self.subTest(out=out):
-                self.assertEqual(runner.parse_score(out, True), 1.0)
-                self.assertEqual(runner.parse_score(out, False), 0.0)
+                self.assertIsNone(runner.parse_score(out))
 
 
 class LoadCasesTest(unittest.TestCase):
@@ -214,29 +316,64 @@ class LoadCasesTest(unittest.TestCase):
         self.assertEqual([c["name"] for c in cases], ["canary"])
 
 
-class PrepareOutputTest(unittest.TestCase):
-    def test_existing_results_file_exits_with_code_1(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "results" / "label.jsonl"
-            out.parent.mkdir()
-            out.write_text("{}\n")
-            with self.assertRaises(SystemExit) as ctx:
-                runner.prepare_output(out)
-            self.assertEqual(ctx.exception.code, 1)
-            self.assertEqual(out.read_text(), "{}\n")
-
-    def test_new_results_file_creates_parent_dir(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "results" / "label.jsonl"
-            runner.prepare_output(out)
-            self.assertTrue(out.parent.is_dir())
-
-
 class ChargeTest(unittest.TestCase):
     def test_unknown_cost_is_charged_at_the_case_cap(self):
         case = runner.load_case(CANARY)
         self.assertEqual(runner.charge({"cost_usd": None}, case), 0.5)
         self.assertEqual(runner.charge({"cost_usd": 0.2}, case), 0.2)
+
+
+class MainTest(unittest.TestCase):
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        self.root = tmp / "root"
+        (self.root / "evals").mkdir(parents=True)
+        (self.root / "evals" / "isolation.json").write_text(json.dumps(ISOLATION))
+        self.cases = tmp / "cases"
+        shutil.copytree(CANARY, self.cases / "canary")
+        self.tmp = tmp
+        patcher = mock.patch.object(runner, "ROOT", self.root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.calls = []
+
+    def launch(self, cmd, cwd, **kwargs):
+        self.calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+    def run_main(self, *extra, launch=None):
+        argv = ["--label", "t", "--cases-dir", str(self.cases), *extra]
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as err:
+            try:
+                runner.main(argv, launch=launch or self.launch)
+            except SystemExit as exc:
+                return exc.code, err.getvalue()
+        return 0, err.getvalue()
+
+    def rows(self):
+        out = self.root / "evals" / "results" / "t.jsonl"
+        return [json.loads(line) for line in out.read_text().splitlines()]
+
+    def test_total_cap_stops_before_a_run_that_could_exceed_it(self):
+        def unknown_cost(cmd, cwd, **kwargs):
+            self.calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout="not json", stderr="")
+
+        code, _ = self.run_main("--runs", "3", "--max-total-usd", "1.2", launch=unknown_cost)
+        self.assertEqual(code, 2)
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.rows()), 2)
+
+    def test_reused_label_exits_1_before_any_run(self):
+        out = self.root / "evals" / "results" / "t.jsonl"
+        out.parent.mkdir(parents=True)
+        out.write_text("{}\n")
+        code, err = self.run_main("--runs", "1")
+        self.assertEqual(code, 1)
+        self.assertIn("already exists", err)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(out.read_text(), "{}\n")
 
 
 if __name__ == "__main__":
