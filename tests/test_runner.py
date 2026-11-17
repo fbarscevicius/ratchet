@@ -86,6 +86,46 @@ class RunOnceTest(unittest.TestCase):
         self.assertEqual(row["error"], "unparseable_output")
 
 
+class KeepDirTest(unittest.TestCase):
+    def run_kept(self, writes_answer, keep_dir, result="all done"):
+        def launch(cmd, cwd, **kwargs):
+            (Path(cwd) / "scratch.txt").write_text("work\n")
+            if writes_answer:
+                (Path(cwd) / "answer.txt").write_text("42\n")
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=session_json(result=result), stderr="")
+
+        case = runner.load_case(CANARY)
+        return runner.run_once(case, 2, "plain", "fable", "medium", None, ISOLATION,
+                               launch=launch, keep_dir=keep_dir)
+
+    def test_failing_run_keeps_work_dir_and_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            keep = Path(tmp) / "artifacts"
+            stale = keep / "canary-run2"
+            stale.mkdir(parents=True)
+            (stale / "old.txt").write_text("old")
+            row = self.run_kept(False, keep)
+            self.assertEqual(row["kept"], str(stale))
+            self.assertEqual((stale / "scratch.txt").read_text(), "work\n")
+            self.assertEqual((stale / "_session_result.txt").read_text(), "all done")
+            self.assertIn("answer.txt", (stale / "_check_output.txt").read_text())
+            self.assertFalse((stale / "old.txt").exists())
+
+    def test_passing_run_keeps_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            keep = Path(tmp) / "artifacts"
+            row = self.run_kept(True, keep)
+            self.assertTrue(row["passed"])
+            self.assertIsNone(row["kept"])
+            self.assertFalse(keep.exists())
+
+    def test_failing_run_without_keep_dir_keeps_nothing(self):
+        row = self.run_kept(False, None)
+        self.assertFalse(row["passed"])
+        self.assertIsNone(row["kept"])
+
+
 class CheckHandlingTest(unittest.TestCase):
     def run_with_check(self, check_source, stdout=None):
         with tempfile.TemporaryDirectory() as tmp:

@@ -51,8 +51,9 @@ def parse_score(stdout, passed):
     return 1.0 if passed else 0.0
 
 
-def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=subprocess.run):
-    """Run one session on a fresh fixture copy, then run the hidden check."""
+def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=subprocess.run,
+             keep_dir=None):
+    """Run one session on a fresh fixture copy, then run the hidden check; keep the work dir on failure if keep_dir is set."""
     with tempfile.TemporaryDirectory(prefix="ratchet-") as tmp:
         work = Path(tmp) / "work"
         shutil.copytree(case["dir"] / "fixture", work)
@@ -74,6 +75,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
         except subprocess.TimeoutExpired:
             error = "timeout"
         duration = time.monotonic() - started
+        check_stdout = ""
         # The check runs even after an error: partial work can still pass.
         try:
             check = subprocess.run(
@@ -84,6 +86,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
             broken = check.returncode not in (0, 1) or (
                 check.returncode == 1 and "Traceback" in check.stderr)
             passed = check.returncode == 0
+            check_stdout = check.stdout
             # A failing exit never earns a full score; a passing exit always does.
             score = 0.0 if broken else 1.0 if passed else parse_score(check.stdout, False)
             if not passed and score == 1.0:
@@ -92,6 +95,16 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
                             else check.stdout.strip()[:500])
         except subprocess.TimeoutExpired:
             passed, score, check_output = False, 0.0, "check_timeout"
+        kept = None
+        if keep_dir is not None and not passed:
+            dest = Path(keep_dir) / f"{case['name']}-run{run_index}"
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.copytree(work, dest)
+            if isinstance(session.get("result"), str):
+                (dest / "_session_result.txt").write_text(session["result"])
+            (dest / "_check_output.txt").write_text(check_stdout)
+            kept = str(dest)
     return {
         "case": case["name"],
         "shape": case["shape"],
@@ -104,6 +117,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
         "num_turns": session.get("num_turns"),
         "error": error,
         "check_output": check_output,
+        "kept": kept,
     }
 
 
@@ -136,6 +150,7 @@ def main():
     parser.add_argument("--effort", default="medium")
     parser.add_argument("--plugin-dir", type=Path)
     parser.add_argument("--max-total-usd", type=float, default=25.0)
+    parser.add_argument("--keep-failed", action="store_true")
     args = parser.parse_args()
 
     isolation = json.loads((ROOT / "evals" / "isolation.json").read_text())
@@ -143,6 +158,7 @@ def main():
     arm = "plugin" if args.plugin_dir else "plain"
     out = ROOT / "evals" / "results" / f"{args.label}.jsonl"
     prepare_output(out)
+    keep_dir = ROOT / "evals" / "results" / "artifacts" / args.label if args.keep_failed else None
 
     spent = 0.0
     with out.open("a") as sink:
@@ -152,7 +168,7 @@ def main():
                     print(f"stopped: total cap {args.max_total_usd} reached at {spent:.2f}")
                     sys.exit(2)
                 row = run_once(case, run_index, arm, args.model, args.effort,
-                               args.plugin_dir, isolation)
+                               args.plugin_dir, isolation, keep_dir=keep_dir)
                 spent += charge(row, case)
                 sink.write(json.dumps(row) + "\n")
                 sink.flush()
