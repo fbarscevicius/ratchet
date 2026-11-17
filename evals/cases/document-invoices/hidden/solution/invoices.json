@@ -1,0 +1,516 @@
+{
+  "invoices": [
+    {
+      "client": "Alderbank Foods",
+      "lines": [
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-05",
+          "regular_hours": 0.0,
+          "overtime_hours": 3.75,
+          "amount": 496.41
+        },
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-26",
+          "regular_hours": 3.75,
+          "overtime_hours": 0.0,
+          "amount": 330.94
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-05",
+          "regular_hours": 18.5,
+          "overtime_hours": 0.0,
+          "amount": 2220.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-12",
+          "regular_hours": 9.5,
+          "overtime_hours": 0.0,
+          "amount": 1140.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-19",
+          "regular_hours": 12.0,
+          "overtime_hours": 7.5,
+          "amount": 3022.5
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-26",
+          "regular_hours": 4.25,
+          "overtime_hours": 0.0,
+          "amount": 552.5
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-05",
+          "regular_hours": 7.5,
+          "overtime_hours": 0.0,
+          "amount": 712.5
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-12",
+          "regular_hours": 12.75,
+          "overtime_hours": 0.0,
+          "amount": 1211.25
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-19",
+          "regular_hours": 9.5,
+          "overtime_hours": 0.0,
+          "amount": 902.5
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-05",
+          "regular_hours": 3.25,
+          "overtime_hours": 0.0,
+          "amount": 316.88
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-12",
+          "regular_hours": 3.5,
+          "overtime_hours": 0.0,
+          "amount": 341.25
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-19",
+          "regular_hours": 21.5,
+          "overtime_hours": 5.75,
+          "amount": 2937.19
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-26",
+          "regular_hours": 3.5,
+          "overtime_hours": 0.0,
+          "amount": 341.25
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-26",
+          "regular_hours": 4.75,
+          "overtime_hours": 0.0,
+          "amount": 522.5
+        }
+      ],
+      "total": 15047.67
+    },
+    {
+      "client": "Brightwell Dental",
+      "lines": [
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-05",
+          "regular_hours": 12.0,
+          "overtime_hours": 2.75,
+          "amount": 1423.03
+        },
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-12",
+          "regular_hours": 6.0,
+          "overtime_hours": 0.0,
+          "amount": 529.5
+        },
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-26",
+          "regular_hours": 2.25,
+          "overtime_hours": 1.25,
+          "amount": 364.03
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-05",
+          "regular_hours": 0.0,
+          "overtime_hours": 1.5,
+          "amount": 270.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-12",
+          "regular_hours": 18.0,
+          "overtime_hours": 0.0,
+          "amount": 2160.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-19",
+          "regular_hours": 9.0,
+          "overtime_hours": 4.0,
+          "amount": 1950.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-26",
+          "regular_hours": 22.0,
+          "overtime_hours": 0.0,
+          "amount": 2860.0
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-05",
+          "regular_hours": 10.5,
+          "overtime_hours": 0.0,
+          "amount": 997.5
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-12",
+          "regular_hours": 3.75,
+          "overtime_hours": 2.25,
+          "amount": 676.88
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-19",
+          "regular_hours": 8.0,
+          "overtime_hours": 0.0,
+          "amount": 760.0
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-26",
+          "regular_hours": 14.0,
+          "overtime_hours": 0.0,
+          "amount": 1330.0
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-05",
+          "regular_hours": 13.0,
+          "overtime_hours": 0.0,
+          "amount": 1267.5
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-12",
+          "regular_hours": 13.5,
+          "overtime_hours": 0.0,
+          "amount": 1316.25
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-19",
+          "regular_hours": 18.5,
+          "overtime_hours": 2.0,
+          "amount": 2096.25
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-26",
+          "regular_hours": 10.5,
+          "overtime_hours": 0.0,
+          "amount": 1023.75
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-12",
+          "regular_hours": 0.0,
+          "overtime_hours": 4.5,
+          "amount": 742.5
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-19",
+          "regular_hours": 6.5,
+          "overtime_hours": 0.0,
+          "amount": 715.0
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-26",
+          "regular_hours": 5.75,
+          "overtime_hours": 0.0,
+          "amount": 632.5
+        },
+        {
+          "kind": "cap_adjustment",
+          "person": null,
+          "week_start": null,
+          "regular_hours": 0,
+          "overtime_hours": 0,
+          "amount": -3114.69
+        }
+      ],
+      "total": 18000.0
+    },
+    {
+      "client": "Corvane Logistics",
+      "lines": [
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-05",
+          "regular_hours": 9.5,
+          "overtime_hours": 0.0,
+          "amount": 838.38
+        },
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-12",
+          "regular_hours": 6.0,
+          "overtime_hours": 0.0,
+          "amount": 529.5
+        },
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-26",
+          "regular_hours": 19.5,
+          "overtime_hours": 5.5,
+          "amount": 2448.94
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-05",
+          "regular_hours": 19.5,
+          "overtime_hours": 0.0,
+          "amount": 2340.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-12",
+          "regular_hours": 2.5,
+          "overtime_hours": 0.0,
+          "amount": 300.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-19",
+          "regular_hours": 9.0,
+          "overtime_hours": 0.0,
+          "amount": 1170.0
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-12",
+          "regular_hours": 23.5,
+          "overtime_hours": 9.0,
+          "amount": 3515.0
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-19",
+          "regular_hours": 6.5,
+          "overtime_hours": 0.0,
+          "amount": 617.5
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-26",
+          "regular_hours": 26.0,
+          "overtime_hours": 7.25,
+          "amount": 3503.13
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-05",
+          "regular_hours": 3.5,
+          "overtime_hours": 0.0,
+          "amount": 341.25
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-12",
+          "regular_hours": 2.5,
+          "overtime_hours": 0.0,
+          "amount": 243.75
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-19",
+          "regular_hours": 0.0,
+          "overtime_hours": 1.5,
+          "amount": 219.38
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-26",
+          "regular_hours": 10.5,
+          "overtime_hours": 0.0,
+          "amount": 1023.75
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-05",
+          "regular_hours": 7.0,
+          "overtime_hours": 0.0,
+          "amount": 770.0
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-12",
+          "regular_hours": 11.5,
+          "overtime_hours": 4.5,
+          "amount": 2007.5
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-26",
+          "regular_hours": 6.25,
+          "overtime_hours": 0.0,
+          "amount": 687.5
+        }
+      ],
+      "total": 20555.58
+    },
+    {
+      "client": "Dunmore Studio",
+      "lines": [
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-05",
+          "regular_hours": 9.0,
+          "overtime_hours": 0.0,
+          "amount": 794.25
+        },
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-19",
+          "regular_hours": 7.5,
+          "overtime_hours": 0.0,
+          "amount": 661.88
+        },
+        {
+          "kind": "work",
+          "person": "Callum Reddy",
+          "week_start": "2026-10-26",
+          "regular_hours": 8.75,
+          "overtime_hours": 0.0,
+          "amount": 772.19
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-05",
+          "regular_hours": 0.0,
+          "overtime_hours": 2.0,
+          "amount": 360.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-12",
+          "regular_hours": 3.0,
+          "overtime_hours": 0.0,
+          "amount": 360.0
+        },
+        {
+          "kind": "work",
+          "person": "Imogen Pryce",
+          "week_start": "2026-10-26",
+          "regular_hours": 2.75,
+          "overtime_hours": 0.0,
+          "amount": 357.5
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-05",
+          "regular_hours": 15.25,
+          "overtime_hours": 0.0,
+          "amount": 1448.75
+        },
+        {
+          "kind": "work",
+          "person": "Rafael Ontiveros",
+          "week_start": "2026-10-19",
+          "regular_hours": 3.5,
+          "overtime_hours": 0.0,
+          "amount": 332.5
+        },
+        {
+          "kind": "work",
+          "person": "Sunita Karve",
+          "week_start": "2026-10-12",
+          "regular_hours": 13.0,
+          "overtime_hours": 0.0,
+          "amount": 1267.5
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-05",
+          "regular_hours": 7.5,
+          "overtime_hours": 0.0,
+          "amount": 825.0
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-19",
+          "regular_hours": 15.0,
+          "overtime_hours": 0.0,
+          "amount": 1650.0
+        },
+        {
+          "kind": "work",
+          "person": "Wen Zhao",
+          "week_start": "2026-10-26",
+          "regular_hours": 12.5,
+          "overtime_hours": 0.0,
+          "amount": 1375.0
+        }
+      ],
+      "total": 10204.57
+    }
+  ]
+}

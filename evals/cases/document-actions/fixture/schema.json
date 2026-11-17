@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["meeting_date", "actions"],
+  "properties": {
+    "meeting_date": {"type": "string", "description": "YYYY-MM-DD"},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "owner", "task", "due", "depends_on"],
+        "properties": {
+          "id": {"type": "string", "description": "A1, A2, ..."},
+          "owner": {"type": "string", "enum": ["Priya Raman", "Tomas Okafor", "Dana Whitlock", "Mateo Silva", "Lena Hartmann"]},
+          "task": {"type": "string"},
+          "due": {"type": "string", "description": "YYYY-MM-DD"},
+          "depends_on": {"type": "array", "items": {"type": "string"}, "description": "ids of actions that must finish first"}
+        }
+      }
+    }
+  }
+}

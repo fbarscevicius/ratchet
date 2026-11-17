@@ -1,0 +1,127 @@
+date,person,client,project,hours,billable
+2026-10-02,Imogen Pryce,Alderbank Foods,build,8,Y
+2026-10-05,Imogen Pryce,Alderbank Foods,build,9,Y
+2026-10-05,Sunita Karve,Brightwell Dental,support,4.75,Y
+2026-10-05,Callum Reddy,Brightwell Dental,build,9,Y
+2026-10-05,Rafael Ontiveros,INTERNAL,training,3.25,N
+2026-10-05,Rafael Ontiveros,Dunmore Studio,support,4.75,Y
+2026-10-05,Wen Zhao,Dunmore Studio,build,7.5,Y
+2026-10-05,Sunita Karve,INTERNAL,training,3.25,N
+2026-10-06,Rafael Ontiveros,Dunmore Studio,build,4.0,Y
+2026-10-06,Callum Reddy,Corvane Logistics,support,9.5,Y
+2026-10-06,Rafael Ontiveros,Brightwell Dental,support,4.0,Y
+2026-10-06,Imogen Pryce,Corvane Logistics,retainer,10,Y
+2026-10-07,Rafael Ontiveros,Brightwell Dental,build,3.25,Y
+2026-10-07,Sunita Karve,Brightwell Dental,retainer,4.75,Y
+2026-10-07,Rafael Ontiveros,Brightwell Dental,support,3.25,Y
+2026-10-07,Callum Reddy,Dunmore Studio,build,9,Y
+2026-10-07,Sunita Karve,Alderbank Foods,retainer,3.25,Y
+2026-10-07,Imogen Pryce,Alderbank Foods,retainer,9.5,Y
+2026-10-08,Wen Zhao,Corvane Logistics,retainer,7,Y
+2026-10-08,Sunita Karve,Corvane Logistics,build,3.5,Y
+2026-10-08,Callum Reddy,INTERNAL,training,9.5,N
+2026-10-08,Imogen Pryce,Corvane Logistics,build,9.5,Y
+2026-10-08,Rafael Ontiveros,Dunmore Studio,retainer,6.5,Y
+2026-10-08,Sunita Karve,Brightwell Dental,build,3.5,Y
+2026-10-09,Imogen Pryce,Alderbank Foods,support,8.75,N
+2026-10-09,Callum Reddy,Brightwell Dental,retainer,5.75,Y
+2026-10-09,Callum Reddy,Alderbank Foods,retainer,3.75,Y
+2026-10-09,Rafael Ontiveros,Alderbank Foods,retainer,7.5,Y
+2026-10-10,Imogen Pryce,Brightwell Dental,retainer,1.5,Y
+2026-10-12,Sunita Karve,Alderbank Foods,support,3.5,Y
+2026-10-12,Wen Zhao,INTERNAL,training,9.5,N
+2026-10-12,Sunita Karve,Corvane Logistics,support,2.5,Y
+2026-10-12,Imogen Pryce,Brightwell Dental,build,7.5,Y
+2026-10-12,Callum Reddy,Corvane Logistics,support,6,Y
+2026-10-12,Rafael Ontiveros,Corvane Logistics,support,8.75,Y
+2026-10-13,Sunita Karve,Dunmore Studio,build,2.5,Y
+2026-10-13,Callum Reddy,Corvane Logistics,retainer,6.5,N
+2026-10-13,Rafael Ontiveros,Alderbank Foods,build,3.75,Y
+2026-10-13,Wen Zhao,Corvane Logistics,build,9.5,Y
+2026-10-13,Rafael Ontiveros,Corvane Logistics,retainer,5.75,Y
+2026-10-13,Imogen Pryce,Alderbank Foods,support,2.5,Y
+2026-10-13,Sunita Karve,Dunmore Studio,build,3.5,Y
+2026-10-13,Imogen Pryce,Brightwell Dental,retainer,3.5,Y
+2026-10-14,Wen Zhao,Dunmore Studio,support,9,N
+2026-10-14,Sunita Karve,Brightwell Dental,support,7,Y
+2026-10-14,Imogen Pryce,Alderbank Foods,support,7,Y
+2026-10-15,Wen Zhao,INTERNAL,training,10,N
+2026-10-15,Sunita Karve,Dunmore Studio,retainer,7,Y
+2026-10-15,Imogen Pryce,Brightwell Dental,build,4.0,Y
+2026-10-15,Rafael Ontiveros,Corvane Logistics,build,5.5,Y
+2026-10-15,Rafael Ontiveros,Corvane Logistics,support,3.5,Y
+2026-10-15,Imogen Pryce,Corvane Logistics,retainer,2.5,Y
+2026-10-16,Rafael Ontiveros,Brightwell Dental,support,6.0,Y
+2026-10-16,Callum Reddy,Brightwell Dental,retainer,6,Y
+2026-10-16,Rafael Ontiveros,Corvane Logistics,support,4.0,Y
+2026-10-16,Wen Zhao,Corvane Logistics,build,4.5,Y
+2026-10-16,Imogen Pryce,Dunmore Studio,support,3.0,Y
+2026-10-16,Imogen Pryce,Brightwell Dental,retainer,3.0,Y
+2026-10-16,Wen Zhao,Brightwell Dental,retainer,4.5,Y
+2026-10-17,Wen Zhao,INTERNAL,training,1.5,N
+2026-10-17,Wen Zhao,Corvane Logistics,retainer,2.0,Y
+2026-10-17,Rafael Ontiveros,Corvane Logistics,support,5,Y
+2026-10-19,Rafael Ontiveros,Brightwell Dental,retainer,3.25,Y
+2026-10-19,Rafael Ontiveros,Brightwell Dental,support,4.75,Y
+2026-10-19,Sunita Karve,Brightwell Dental,build,9.5,Y
+2026-10-19,Imogen Pryce,INTERNAL,training,10,N
+2026-10-19,Wen Zhao,Brightwell Dental,support,6.5,Y
+2026-10-20,Imogen Pryce,Corvane Logistics,build,9,Y
+2026-10-20,Rafael Ontiveros,Alderbank Foods,build,3.5,Y
+2026-10-20,Rafael Ontiveros,Dunmore Studio,support,3.5,Y
+2026-10-20,Sunita Karve,Brightwell Dental,retainer,9,Y
+2026-10-21,Sunita Karve,Alderbank Foods,build,8.75,Y
+2026-10-21,Rafael Ontiveros,Alderbank Foods,retainer,6,Y
+2026-10-21,Wen Zhao,Dunmore Studio,support,7.5,Y
+2026-10-21,Imogen Pryce,Alderbank Foods,retainer,9.5,Y
+2026-10-22,Sunita Karve,Alderbank Foods,support,9.5,Y
+2026-10-22,Imogen Pryce,Brightwell Dental,support,9,Y
+2026-10-22,Rafael Ontiveros,Corvane Logistics,build,6.5,Y
+2026-10-22,Wen Zhao,Dunmore Studio,build,7.5,Y
+2026-10-23,Sunita Karve,Alderbank Foods,retainer,9,Y
+2026-10-23,Callum Reddy,Dunmore Studio,support,7.5,Y
+2026-10-23,Wen Zhao,INTERNAL,training,7,N
+2026-10-23,Imogen Pryce,Alderbank Foods,retainer,10,Y
+2026-10-23,Rafael Ontiveros,Corvane Logistics,support,6.5,N
+2026-10-24,Sunita Karve,Brightwell Dental,support,2.0,Y
+2026-10-24,Imogen Pryce,Brightwell Dental,build,4,Y
+2026-10-26,Wen Zhao,Dunmore Studio,retainer,6.5,Y
+2026-10-26,Imogen Pryce,Corvane Logistics,support,8,N
+2026-10-26,Rafael Ontiveros,Brightwell Dental,support,5.0,Y
+2026-10-26,Rafael Ontiveros,Corvane Logistics,build,5.0,Y
+2026-10-26,Callum Reddy,Corvane Logistics,retainer,10,Y
+2026-10-26,Sunita Karve,INTERNAL,training,8,N
+2026-10-27,Rafael Ontiveros,Corvane Logistics,support,10,Y
+2026-10-27,Sunita Karve,INTERNAL,training,3.5,N
+2026-10-27,Sunita Karve,Corvane Logistics,support,2.5,Y
+2026-10-27,Callum Reddy,Dunmore Studio,build,8.75,Y
+2026-10-27,Wen Zhao,Dunmore Studio,build,6,Y
+2026-10-27,Imogen Pryce,Brightwell Dental,retainer,8,Y
+2026-10-28,Callum Reddy,Corvane Logistics,retainer,9.5,Y
+2026-10-28,Rafael Ontiveros,Corvane Logistics,retainer,8.75,Y
+2026-10-28,Imogen Pryce,Alderbank Foods,support,4.25,Y
+2026-10-28,Sunita Karve,Brightwell Dental,build,7,Y
+2026-10-28,Wen Zhao,Alderbank Foods,retainer,4.75,Y
+2026-10-28,Imogen Pryce,Dunmore Studio,build,2.75,Y
+2026-10-29,Wen Zhao,Corvane Logistics,retainer,2.75,Y
+2026-10-29,Callum Reddy,Alderbank Foods,support,5.75,N
+2026-10-29,Rafael Ontiveros,Brightwell Dental,support,9,Y
+2026-10-29,Wen Zhao,INTERNAL,training,4.25,N
+2026-10-29,Sunita Karve,Corvane Logistics,support,8,Y
+2026-10-29,Callum Reddy,Alderbank Foods,support,3.75,Y
+2026-10-29,Imogen Pryce,Brightwell Dental,retainer,7,Y
+2026-10-30,Sunita Karve,Brightwell Dental,build,3.5,Y
+2026-10-30,Callum Reddy,Brightwell Dental,retainer,3.5,Y
+2026-10-30,Wen Zhao,Corvane Logistics,retainer,3.5,Y
+2026-10-30,Rafael Ontiveros,Corvane Logistics,support,4.75,Y
+2026-10-30,Callum Reddy,Corvane Logistics,support,5.5,Y
+2026-10-30,Rafael Ontiveros,Corvane Logistics,build,4.75,Y
+2026-10-30,Imogen Pryce,Brightwell Dental,support,7,Y
+2026-10-30,Wen Zhao,Brightwell Dental,build,2.5,Y
+2026-10-30,Sunita Karve,Alderbank Foods,support,3.5,Y
+2026-10-10,Imogen Pryce,Dunmore Studio,retainer,2.0,Y
+2026-10-28,Wen Zhao,Brightwell Dental,retainer,3.25,Y
+2026-10-24,Sunita Karve,Corvane Logistics,build,1.5,Y
+2026-10-14,Rafael Ontiveros,Alderbank Foods,build,9,Y
+2026-10-16,Sunita Karve,Brightwell Dental,support,6.5,Y
+2026-11-03,Wen Zhao,Corvane Logistics,support,7.5,Y

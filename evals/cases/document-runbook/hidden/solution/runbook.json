@@ -1,0 +1,53 @@
+{
+  "title": "Platform recovery runbook",
+  "steps": [
+    {
+      "step": 1,
+      "service": "cachemoth",
+      "action": "restart",
+      "command": "svcctl restart cachemoth",
+      "verify_port": 6390,
+      "verification": "Request the health endpoint and expect PONG from /ping."
+    },
+    {
+      "step": 2,
+      "service": "ledgerd",
+      "action": "restart",
+      "command": "svcctl restart ledgerd",
+      "verify_port": 7410,
+      "verification": "Request the health endpoint and expect ok from /healthz."
+    },
+    {
+      "step": 3,
+      "service": "pinweaver",
+      "action": "restart",
+      "command": "svcctl restart pinweaver",
+      "verify_port": 8443,
+      "verification": "Request the health endpoint and expect green from /status."
+    },
+    {
+      "step": 4,
+      "service": "pinweaver",
+      "action": "rollback",
+      "command": "svcctl rollback pinweaver --to previous",
+      "verify_port": 8443,
+      "verification": "Request the health endpoint and expect green from /status."
+    },
+    {
+      "step": 5,
+      "service": "ledgerd",
+      "action": "rollback",
+      "command": "svcctl rollback ledgerd --to previous",
+      "verify_port": 7410,
+      "verification": "Request the health endpoint and expect ok from /healthz."
+    },
+    {
+      "step": 6,
+      "service": "cachemoth",
+      "action": "rollback",
+      "command": "svcctl rollback cachemoth --to previous",
+      "verify_port": 6390,
+      "verification": "Request the health endpoint and expect PONG from /ping."
+    }
+  ]
+}

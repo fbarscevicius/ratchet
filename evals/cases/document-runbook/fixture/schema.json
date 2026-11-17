@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": ["title", "steps"],
+  "properties": {
+    "title": {"type": "string"},
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "service", "action", "command", "verify_port", "verification"],
+        "properties": {
+          "step": {"type": "integer", "description": "1-based position in the runbook"},
+          "service": {"type": "string", "enum": ["cachemoth", "ledgerd", "pinweaver"]},
+          "action": {"type": "string", "enum": ["restart", "rollback"]},
+          "command": {"type": "string"},
+          "verify_port": {"type": "integer"},
+          "verification": {"type": "string"}
+        }
+      }
+    }
+  }
+}

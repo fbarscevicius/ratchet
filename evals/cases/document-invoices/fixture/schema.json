@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "required": ["invoices"],
+  "properties": {
+    "invoices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["client", "lines", "total"],
+        "properties": {
+          "client": {"type": "string"},
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "person", "week_start", "regular_hours", "overtime_hours", "amount"],
+              "properties": {
+                "kind": {"type": "string", "enum": ["work", "cap_adjustment"]},
+                "person": {"type": ["string", "null"]},
+                "week_start": {"type": ["string", "null"], "description": "Monday date, YYYY-MM-DD"},
+                "regular_hours": {"type": "number"},
+                "overtime_hours": {"type": "number"},
+                "amount": {"type": "number", "description": "USD, 2 decimal places, negative for cap_adjustment"}
+              }
+            }
+          },
+          "total": {"type": "number", "description": "USD, 2 decimal places"}
+        }
+      }
+    }
+  }
+}
