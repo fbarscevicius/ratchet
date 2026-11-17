@@ -1,0 +1,38 @@
+"""Run the hidden unit tests against the work directory."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+def main():
+    work = Path(sys.argv[1]).resolve()
+    tests = Path(__file__).resolve().parent / "tests"
+    dest = work / "_hidden_tests"
+    try:
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(tests, dest)
+        env = dict(os.environ, PYTHONPATH=str(work), PYTHONDONTWRITEBYTECODE="1")
+        proc = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-s", str(dest)],
+            cwd=work, env=env, capture_output=True, text=True, timeout=300,
+        )
+    except Exception as exc:
+        print(f"FAIL: could not run tests: {exc}")
+        return 1
+    finally:
+        shutil.rmtree(dest, ignore_errors=True)
+    if proc.returncode == 0:
+        return 0
+    names = re.findall(r"^(?:FAIL|ERROR): (\S+)", proc.stderr, re.M)
+    detail = re.findall(r"^(?:\w*Error|AssertionError)[^\n]*", proc.stderr, re.M)
+    msg = ", ".join(sorted(set(names))[:3]) or "tests did not run"
+    print(f"FAIL: {msg} | {detail[0][:120] if detail else proc.stderr.strip()[-120:]}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
