@@ -87,6 +87,18 @@ class RunOnceTest(unittest.TestCase):
         row = self.run_with(launch)
         self.assertEqual(row["error"], "unparseable_output")
 
+    def test_row_records_model_and_subagents(self):
+        for stats, want in (({"by_type": {"ratchet:verifier": 1}}, {"ratchet:verifier": 1}),
+                            ({"by_type": []}, {}), (None, {})):
+            with self.subTest(stats=stats):
+                def launch(cmd, cwd, **kwargs):
+                    return subprocess.CompletedProcess(
+                        cmd, 0, stdout=session_json(subagent_stats=stats), stderr="")
+
+                row = self.run_with(launch)
+                self.assertEqual(row["model"], "fable")
+                self.assertEqual(row["subagents"], want)
+
     def test_session_error_takes_its_subtype(self):
         for extra, want in (({"subtype": "error_max_turns"}, "error_max_turns"), ({}, "session_error")):
             with self.subTest(want=want):
@@ -364,6 +376,59 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(len(self.calls), 2)
         self.assertEqual(len(self.rows()), 2)
+
+    def test_arm_flag_names_the_arm(self):
+        self.run_main("--runs", "1", "--arm", "selfcheck")
+        self.assertEqual(self.rows()[0]["arm"], "selfcheck")
+
+    def test_prompt_wrapper_replaces_the_task_token(self):
+        (self.cases / "canary" / "prompt.md").write_text("Write {x} answer")
+        wrapper = self.tmp / "wrapper.md"
+        wrapper.write_text("/ratchet:run\n\n{task}\nEnd {y}.")
+        self.run_main("--runs", "1", "--prompt-wrapper-file", str(wrapper))
+        self.assertEqual(self.calls[0][2], "/ratchet:run\n\nWrite {x} answer\nEnd {y}.")
+
+    def test_wrapper_without_task_token_exits_1_before_any_run(self):
+        wrapper = self.tmp / "wrapper.md"
+        wrapper.write_text("/ratchet:run\n\n{tsak}")
+        code, err = self.run_main("--runs", "1", "--prompt-wrapper-file", str(wrapper))
+        self.assertEqual(code, 1)
+        self.assertIn("{task}", err)
+        self.assertEqual(self.calls, [])
+        self.assertFalse((self.root / "evals" / "results" / "t.jsonl").exists())
+
+    def test_keep_all_keeps_a_passing_run(self):
+        def passing(cmd, cwd, **kwargs):
+            (Path(cwd) / "answer.txt").write_text("42\n")
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        self.run_main("--runs", "1", "--keep-all", launch=passing)
+        dest = self.root / "evals" / "results" / "artifacts" / "t" / "canary-run0"
+        row = self.rows()[0]
+        self.assertTrue(row["passed"])
+        self.assertEqual(row["kept"], str(dest))
+        self.assertEqual((dest / "answer.txt").read_text(), "42\n")
+
+    def test_plugin_dir_is_a_one_time_copy_of_plugin_parts(self):
+        plugin = self.tmp / "repo"
+        for rel in (".claude-plugin/plugin.json", "agents/verifier.md", "skills/run/SKILL.md",
+                    "evals/cases/x/hidden/check.py", "README.md"):
+            (plugin / rel).parent.mkdir(parents=True, exist_ok=True)
+            (plugin / rel).write_text(rel)
+        seen = []
+
+        def launch(cmd, cwd, **kwargs):
+            copy = Path(cmd[cmd.index("--plugin-dir") + 1])
+            seen.append((copy, sorted(str(f.relative_to(copy)) for f in copy.rglob("*") if f.is_file())))
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        self.run_main("--runs", "2", "--plugin-dir", str(plugin), launch=launch)
+        (copy, files), (copy2, _) = seen
+        self.assertEqual(copy, copy2)
+        self.assertNotEqual(copy.resolve(), plugin.resolve())
+        self.assertEqual(files, [".claude-plugin/plugin.json", "agents/verifier.md", "skills/run/SKILL.md"])
+        self.assertFalse(copy.exists())
+        self.assertEqual(self.rows()[0]["arm"], "plugin")
 
     def test_reused_label_exits_1_before_any_run(self):
         out = self.root / "evals" / "results" / "t.jsonl"

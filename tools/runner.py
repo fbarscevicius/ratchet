@@ -33,10 +33,11 @@ def load_case(case_dir):
     return {"name": case_dir.name, "dir": case_dir, **meta}
 
 
-def build_command(case, model, effort, plugin_dir, flags):
-    """Build the headless command for one run."""
+def build_command(case, model, effort, plugin_dir, flags, wrapper=None):
+    """Build the headless command for one run, placing the case prompt in wrapper's {task} if given."""
+    task = (case["dir"] / "prompt.md").read_text()
     cmd = [
-        "claude", "-p", (case["dir"] / "prompt.md").read_text(),
+        "claude", "-p", wrapper.replace("{task}", task) if wrapper else task,
         "--output-format", "json",
         "--model", model,
         "--effort", effort,
@@ -77,12 +78,12 @@ def run_check(check, work):
 
 
 def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=subprocess.run,
-             keep_dir=None):
-    """Run one session on a fresh fixture copy, then run the hidden check; keep the work dir on failure if keep_dir is set."""
+             keep_dir=None, keep_all=False, wrapper=None):
+    """Run one session on a fresh fixture copy, then the hidden check; keep the work dir in keep_dir on failure, or always with keep_all."""
     with tempfile.TemporaryDirectory(prefix="ratchet-") as tmp:
         work = Path(tmp) / "work"
         shutil.copytree(case["dir"] / "fixture", work)
-        cmd = build_command(case, model, effort, plugin_dir, isolation["flags"])
+        cmd = build_command(case, model, effort, plugin_dir, isolation["flags"], wrapper)
         env = {**os.environ, **isolation.get("env", {})}
         session, error = {}, None
         started = time.monotonic()
@@ -111,7 +112,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
         else:
             check_output = "check_timeout" if detail == "timeout" else f"check_error: {detail}"
         kept = None
-        if keep_dir is not None and not passed:
+        if keep_dir is not None and (keep_all or not passed):
             dest = Path(keep_dir) / f"{case['name']}-run{run_index}"
             try:
                 if dest.exists():
@@ -127,10 +128,13 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
             except Exception as exc:
                 note = f"keep_failed: {exc}"[:DETAIL_CHARS]
                 error = f"{error}; {note}" if error else note
+    stats = session.get("subagent_stats")
+    by_type = stats.get("by_type") if isinstance(stats, dict) else None
     return {
         "case": case["name"],
         "shape": case["shape"],
         "arm": arm,
+        "model": model,
         "run": run_index,
         "passed": passed,
         "score": score,
@@ -140,6 +144,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
         "error": error,
         "check_output": check_output,
         "kept": kept,
+        "subagents": dict(by_type) if isinstance(by_type, dict) else {},
     }
 
 
@@ -165,35 +170,52 @@ def main(argv=None, launch=subprocess.run):
     parser.add_argument("--plugin-dir", type=Path)
     parser.add_argument("--max-total-usd", type=float, default=25.0)
     parser.add_argument("--keep-failed", action="store_true")
+    parser.add_argument("--keep-all", action="store_true")
+    parser.add_argument("--arm")
+    parser.add_argument("--prompt-wrapper-file", type=Path)
     args = parser.parse_args(argv)
 
+    wrapper = None
+    if args.prompt_wrapper_file:
+        wrapper = args.prompt_wrapper_file.read_text()
+        if "{task}" not in wrapper:
+            print(f"prompt wrapper has no {{task}} token: {args.prompt_wrapper_file}", file=sys.stderr)
+            sys.exit(1)
     isolation = json.loads((ROOT / "evals" / "isolation.json").read_text())
     cases = load_cases(args.cases_dir, args.case)
-    arm = "plugin" if args.plugin_dir else "plain"
+    arm = args.arm or ("plugin" if args.plugin_dir else "plain")
     out = ROOT / "evals" / "results" / f"{args.label}.jsonl"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        sink = out.open("x")
-    except FileExistsError:
-        print(f"results file already exists: {out} (use a new --label)", file=sys.stderr)
-        sys.exit(1)
-    keep_dir = ROOT / "evals" / "results" / "artifacts" / args.label if args.keep_failed else None
+    keep_dir = (ROOT / "evals" / "results" / "artifacts" / args.label
+                if args.keep_failed or args.keep_all else None)
 
-    spent = 0.0
-    with sink:
-        for case in cases:
-            for run_index in range(args.runs):
-                if spent + case["max_budget_usd"] > args.max_total_usd:
-                    print(f"stopped: total cap {args.max_total_usd} reached at {spent:.2f}")
-                    sys.exit(2)
-                row = run_once(case, run_index, arm, args.model, args.effort,
-                               args.plugin_dir, isolation, launch=launch, keep_dir=keep_dir)
-                spent += charge(row, case)
-                sink.write(json.dumps(row) + "\n")
-                sink.flush()
-                print(f"{row['case']} run {run_index}: "
-                      f"{'pass' if row['passed'] else 'fail'} "
-                      f"cost={row['cost_usd']} error={row['error']} total={spent:.2f}")
+    # The session gets a copy of the plugin parts only: the repository also holds hidden checks and solutions.
+    with tempfile.TemporaryDirectory(prefix="ratchet-plugin-") as plugin_tmp:
+        plugin_copy = None
+        if args.plugin_dir:
+            plugin_copy = Path(plugin_tmp) / "plugin"
+            for name in (".claude-plugin", "agents", "skills"):
+                shutil.copytree(args.plugin_dir / name, plugin_copy / name)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            sink = out.open("x")
+        except FileExistsError:
+            print(f"results file already exists: {out} (use a new --label)", file=sys.stderr)
+            sys.exit(1)
+        spent = 0.0
+        with sink:
+            for case in cases:
+                for run_index in range(args.runs):
+                    if spent + case["max_budget_usd"] > args.max_total_usd:
+                        print(f"stopped: total cap {args.max_total_usd} reached at {spent:.2f}")
+                        sys.exit(2)
+                    row = run_once(case, run_index, arm, args.model, args.effort, plugin_copy, isolation,
+                                   launch=launch, keep_dir=keep_dir, keep_all=args.keep_all, wrapper=wrapper)
+                    spent += charge(row, case)
+                    sink.write(json.dumps(row) + "\n")
+                    sink.flush()
+                    print(f"{row['case']} run {run_index}: "
+                          f"{'pass' if row['passed'] else 'fail'} "
+                          f"cost={row['cost_usd']} error={row['error']} total={spent:.2f}")
 
 
 if __name__ == "__main__":
