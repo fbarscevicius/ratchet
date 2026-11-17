@@ -88,8 +88,8 @@ REQUIRE = {
     "approved_vendors": [
         {"label": "input: register list", "options": [
             {"all": ["Brannock Telemetry", "Corvane Systems", "Dunmere Logic"], "sources": ["S27"]}]},
-        {"label": "input: Halvard approved", "options": [{"all": ["Halvard Tracking", "approved"], "sources": ["S28"]}]},
-        {"label": "input: Orrin suspended", "options": [{"all": ["Orrin Fleetware", "suspended"], "sources": ["S28"]}]}],
+        {"label": "input: Halvard approved", "options": [{"all": ["Halvard Tracking", "approved"], "sources": ["S28"]}, {"all": ["HT-4", "approved"], "sources": ["S28"]}]},
+        {"label": "input: Orrin suspended", "options": [{"all": ["Orrin Fleetware", "suspended"], "sources": ["S28"]}, {"all": ["OF-1", "suspended"], "sources": ["S28"]}]}],
 }
 
 # Careless values and the trap each one falls into, used only to label failures.
