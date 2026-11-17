@@ -1,0 +1,174 @@
+{
+ "answers": {
+  "market_total_2025_vmk_m": 1912,
+  "market_hardware_2025_vmk_m": 1121,
+  "market_installed_units_2025": 1426000,
+  "hgv_penetration_2025_pct": 61.0,
+  "market_forecast_2027_vmk_m": 2380,
+  "units_top3_2025": [
+   "Brannock Telemetry",
+   "Corvane Systems",
+   "Halvard Tracking"
+  ],
+  "brannock_revenue_2025_vmk_m": 412.6,
+  "brannock_market_share_pct": 21.6,
+  "corvane_unit_share_pct": 15.3,
+  "dunmere_calendar_2025_revenue_vmk_m": 200.5,
+  "halvard_revenue_2025_vmk_m": 430.0,
+  "kestrel_customer_fleets_2025": 1742,
+  "brannock_bt200_price_vmk": 149,
+  "corvane_fleet_core_vmk": 11.5,
+  "corvane_geofence_v2_release_date": "2026-06-09",
+  "orrin_standard_retention_months": 24,
+  "ostlund_fuel_saving_pct": 7.4,
+  "dhr_effective_date": "2026-10-01",
+  "dhr_min_fleet_size": 12,
+  "dhr_small_fleet_compliance_date": "2027-10-01",
+  "dhr_penalty_per_vehicle_vmk": 750,
+  "dhr_record_retention_months": 18,
+  "type_approval_fee_vmk": 4200,
+  "approved_vendors": [
+   "Brannock Telemetry",
+   "Corvane Systems",
+   "Dunmere Logic",
+   "Halvard Tracking"
+  ]
+ },
+ "claims": [
+  {
+   "source": "S02",
+   "quote": "Total market (hardware plus software and services) | 1,652 | 1,912 |",
+   "text": "see quote"
+  },
+  {
+   "source": "S02",
+   "quote": "Hardware only | 988 | 1,121 |",
+   "text": "see quote"
+  },
+  {
+   "source": "S02",
+   "quote": "Active units, all vendors, 2025-12-31 (thousand units): 1,426",
+   "text": "see quote"
+  },
+  {
+   "source": "S02",
+   "quote": "Penetration, heavy goods vehicles over 3.5 tonnes, end of 2025: 61.0%",
+   "text": "see quote"
+  },
+  {
+   "source": "S03",
+   "quote": "2027 total market forecast | 2,380 |",
+   "text": "see quote"
+  },
+  {
+   "source": "S02",
+   "quote": "| Brannock Telemetry | 301.2 | | Corvane Systems | 218.5 | | Dunmere Logic | 164.3 | | Halvard Tracking | 187.0 |",
+   "text": "see quote"
+  },
+  {
+   "source": "S04",
+   "quote": "Revenue for the year was VMK 412.6 million, an increase of 11.9% on the prior year.",
+   "text": "see quote"
+  },
+  {
+   "source": "S06",
+   "quote": "At 31 December 2025 Corvane Systems had 218,500 active units reporting to its fleet platform.",
+   "text": "see quote"
+  },
+  {
+   "source": "S11",
+   "quote": "Total revenue for the fiscal year was VMK 188.0 million, up 15.0% on the prior fiscal year.",
+   "text": "see quote"
+  },
+  {
+   "source": "S12",
+   "quote": "Revenue for the six months to 31 December 2025 was VMK 99.0 million, compared with VMK 86.5 million in the same six months a year earlier.",
+   "text": "see quote"
+  },
+  {
+   "source": "S13",
+   "quote": "Revenue for 2025 was HLC 688.0 million, an increase of 14.4% on 2024.",
+   "text": "see quote"
+  },
+  {
+   "source": "S13",
+   "quote": "The rate used for that purpose in this report is 1 VMK = 1.60 HLC.",
+   "text": "see quote"
+  },
+  {
+   "source": "S15",
+   "quote": "Kestrel Trace served 1,742 customer fleets at 31 December 2025.",
+   "text": "see quote"
+  },
+  {
+   "source": "S10",
+   "quote": "BT-200 tracker | 149 |",
+   "text": "see quote"
+  },
+  {
+   "source": "S08",
+   "quote": "From 2026-07-01 the Fleet Core subscription is VMK 11.50 per vehicle per month on a 36-month term, previously VMK 9.90.",
+   "text": "see quote"
+  },
+  {
+   "source": "S08",
+   "quote": "## 2026-06-09, release 6.2.1 Geofence alerts v2 is re-released to all Fleet Plus customers as general availability with the polygon defect fixed.",
+   "text": "see quote"
+  },
+  {
+   "source": "S18",
+   "quote": "Effective 2026-09-01, standard data retention is raised from 12 months to 24 months on all plans, at no extra charge.",
+   "text": "see quote"
+  },
+  {
+   "source": "S19",
+   "quote": "Over the twelve months to 31 March 2026, fuel use per 100 km fell by 7.4% across the 86 trucks.",
+   "text": "see quote"
+  },
+  {
+   "source": "S21",
+   "quote": "This Rule takes effect on 1 October 2026 (the effective date).",
+   "text": "see quote"
+  },
+  {
+   "source": "S21",
+   "quote": "This Rule applies to operators of 12 or more heavy goods vehicles.",
+   "text": "see quote"
+  },
+  {
+   "source": "S23",
+   "quote": "An operator with 12 to 49 heavy goods vehicles must therefore comply by the date twelve months after the effective date.",
+   "text": "see quote"
+  },
+  {
+   "source": "S22",
+   "quote": "The fixed penalty per non-compliant vehicle is VMK 750.",
+   "text": "see quote"
+  },
+  {
+   "source": "S23",
+   "quote": "An operator must keep recorded data for 18 months from the date of recording.",
+   "text": "see quote"
+  },
+  {
+   "source": "S26",
+   "quote": "For applications received on or after 1 October 2026, the fee is VMK 4,200 per device model.",
+   "text": "see quote"
+  },
+  {
+   "source": "S27",
+   "quote": "Brannock Telemetry (BT-200), Corvane Systems (CX-3), Dunmere Logic (DL-5) and Orrin Fleetware (OF-1)",
+   "text": "see quote"
+  },
+  {
+   "source": "S28",
+   "quote": "Halvard Tracking: the HT-4 is approved with effect from 22 October 2026 and is added to the register.",
+   "text": "see quote"
+  },
+  {
+   "source": "S28",
+   "quote": "Orrin Fleetware: approval of the OF-1 is suspended with effect from 1 November 2026 following an audit.",
+   "text": "see quote"
+  }
+ ]
+}
