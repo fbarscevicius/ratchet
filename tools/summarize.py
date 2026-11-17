@@ -14,8 +14,27 @@ def mean(values):
     return sum(values) / len(values) if values else None
 
 
+def row_score(r):
+    """Partial score of a row; older rows without one count as pass or fail."""
+    return r["score"] if "score" in r else (1.0 if r["passed"] else 0.0)
+
+
+def by_case(rows):
+    """Runs, passes, mean partial score and mean cost per case."""
+    result = {}
+    for case in sorted({r["case"] for r in rows}):
+        group = [r for r in rows if r["case"] == case]
+        result[case] = {
+            "runs": len(group),
+            "passes": sum(r["passed"] for r in group),
+            "partial": mean([row_score(r) for r in group]),
+            "cost_usd": mean([r["cost_usd"] for r in group if r["cost_usd"] is not None]),
+        }
+    return result
+
+
 def by_shape(rows):
-    """Pass rate, mean cost and mean duration per shape."""
+    """Pass rate, mean partial score, mean cost and mean duration per shape."""
     result = {}
     for shape in sorted({r["shape"] for r in rows}):
         group = [r for r in rows if r["shape"] == shape]
@@ -23,6 +42,7 @@ def by_shape(rows):
             "runs": len(group),
             "costed": sum(r["cost_usd"] is not None for r in group),
             "score": mean([1.0 if r["passed"] else 0.0 for r in group]),
+            "partial": mean([row_score(r) for r in group]),
             "cost_usd": mean([r["cost_usd"] for r in group if r["cost_usd"] is not None]),
             "duration_s": mean([r["duration_s"] for r in group]),
         }
@@ -44,6 +64,7 @@ def noise_floor(rows_a, rows_b):
             "costed_a": a[shape]["costed"],
             "costed_b": b[shape]["costed"],
             "score": abs(a[shape]["score"] - b[shape]["score"]),
+            "partial": abs(a[shape]["partial"] - b[shape]["partial"]),
             "cost_rel": abs(cost_a - cost_b) / max(cost_a, cost_b) if known else None,
         }
     return floor
@@ -79,9 +100,13 @@ def main():
     if mode == "report":
         rows = load(files[0])
         stats = by_shape(rows)
-        print(table(["shape", "runs", "costed runs", "score", "cost per run", "seconds per run"],
-                    [[s, v["runs"], v["costed"], fmt(v["score"]), fmt(v["cost_usd"]), fmt(v["duration_s"], 0)]
+        print(table(["shape", "runs", "costed runs", "score", "partial", "cost per run", "seconds per run"],
+                    [[s, v["runs"], v["costed"], fmt(v["score"]), fmt(v["partial"]), fmt(v["cost_usd"]), fmt(v["duration_s"], 0)]
                      for s, v in stats.items()]))
+        print()
+        print(table(["case", "runs", "passes", "partial", "cost per run"],
+                    [[c, v["runs"], v["passes"], fmt(v["partial"]), fmt(v["cost_usd"])]
+                     for c, v in by_case(rows).items()]))
         known = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
         print(f"\nruns: {len(rows)}, total cost: {sum(known):.2f}, runs with unknown cost: {len(rows) - len(known)}")
     else:
@@ -89,8 +114,8 @@ def main():
             floor = noise_floor(load(files[0]), load(files[1]))
         except ValueError as exc:
             fail(str(exc))
-        print(table(["shape", "runs A", "runs B", "costed A", "costed B", "score floor", "relative cost floor"],
-                    [[s, v["runs_a"], v["runs_b"], v["costed_a"], v["costed_b"], fmt(v["score"]), fmt(v["cost_rel"])]
+        print(table(["shape", "runs A", "runs B", "costed A", "costed B", "score floor", "partial floor", "relative cost floor"],
+                    [[s, v["runs_a"], v["runs_b"], v["costed_a"], v["costed_b"], fmt(v["score"]), fmt(v["partial"]), fmt(v["cost_rel"])]
                      for s, v in floor.items()]))
 
 

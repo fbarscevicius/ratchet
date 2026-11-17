@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,20 @@ def build_command(case, model, effort, plugin_dir, flags):
     if plugin_dir:
         cmd += ["--plugin-dir", str(plugin_dir)]
     return cmd
+
+
+SCORE_LINE = re.compile(r"\s*SCORE (\d+)/(\d+)\s*")
+
+
+def parse_score(stdout, passed):
+    """Fraction from the last valid SCORE line, else 1.0 if passed and 0.0 if not."""
+    for line in reversed(stdout.splitlines()):
+        match = SCORE_LINE.fullmatch(line)
+        if match:
+            got, total = int(match[1]), int(match[2])
+            if total > 0 and got <= total:
+                return got / total
+    return 1.0 if passed else 0.0
 
 
 def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=subprocess.run):
@@ -69,16 +84,21 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
             broken = check.returncode not in (0, 1) or (
                 check.returncode == 1 and "Traceback" in check.stderr)
             passed = check.returncode == 0
+            # A failing exit never earns a full score; a passing exit always does.
+            score = 0.0 if broken else 1.0 if passed else parse_score(check.stdout, False)
+            if not passed and score == 1.0:
+                score = 0.0
             check_output = (f"check_error: {check.stderr[-300:]}" if broken
                             else check.stdout.strip()[:500])
         except subprocess.TimeoutExpired:
-            passed, check_output = False, "check_timeout"
+            passed, score, check_output = False, 0.0, "check_timeout"
     return {
         "case": case["name"],
         "shape": case["shape"],
         "arm": arm,
         "run": run_index,
         "passed": passed,
+        "score": score,
         "cost_usd": session.get("total_cost_usd"),
         "duration_s": round(duration, 1),
         "num_turns": session.get("num_turns"),

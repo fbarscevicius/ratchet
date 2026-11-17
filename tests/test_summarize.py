@@ -12,15 +12,19 @@ import summarize
 
 
 def row(shape, passed, cost, duration=10.0):
-    return {"shape": shape, "passed": passed, "cost_usd": cost, "duration_s": duration}
+    return {"case": "c", "shape": shape, "passed": passed, "cost_usd": cost, "duration_s": duration}
 
 
 class ByShapeTest(unittest.TestCase):
     def test_score_is_pass_rate_and_cost_is_mean(self):
         rows = [row("code", True, 1.0), row("code", False, 3.0), row("data", True, 0.5)]
         result = summarize.by_shape(rows)
-        self.assertEqual(result["code"], {"runs": 2, "costed": 2, "score": 0.5, "cost_usd": 2.0, "duration_s": 10.0})
+        self.assertEqual(result["code"], {"runs": 2, "costed": 2, "score": 0.5, "partial": 0.5, "cost_usd": 2.0, "duration_s": 10.0})
         self.assertEqual(result["data"]["score"], 1.0)
+
+    def test_partial_is_mean_score_with_fallback_for_old_rows(self):
+        rows = [{**row("code", False, 1.0), "score": 0.5}, row("code", True, 1.0), row("code", False, 1.0)]
+        self.assertEqual(summarize.by_shape(rows)["code"]["partial"], 0.5)
 
     def test_unknown_cost_is_left_out_of_the_cost_mean(self):
         rows = [row("code", True, 1.0), row("code", False, None)]
@@ -41,6 +45,11 @@ class NoiseFloorTest(unittest.TestCase):
         floor = summarize.noise_floor(a, b)
         self.assertEqual(floor["code"]["score"], 0.5)
         self.assertEqual(floor["code"]["cost_rel"], 0.5)
+
+    def test_floor_reports_partial_gap(self):
+        a = [{**row("code", False, 1.0), "score": 0.5}]
+        b = [{**row("code", False, 1.0), "score": 0.9}]
+        self.assertAlmostEqual(summarize.noise_floor(a, b)["code"]["partial"], 0.4)
 
     def test_mismatched_shapes_raise_naming_them(self):
         a = [row("code", True, 1.0), row("data", True, 1.0)]
@@ -98,12 +107,19 @@ class MainTest(unittest.TestCase):
     def test_report_has_costed_runs_column_after_runs(self):
         a = self.write("a.jsonl", [row("code", True, 1.0), row("code", True, None)])
         _, out, _ = run_main("report", a)
-        self.assertTrue(out.startswith("| shape | runs | costed runs | score |"))
+        self.assertTrue(out.startswith("| shape | runs | costed runs | score | partial |"))
+
+    def test_report_prints_per_case_table_sorted_by_name(self):
+        rows = [{**row("code", True, 1.0), "case": "b"}, {**row("code", False, 3.0), "case": "a", "score": 0.5},
+                {**row("code", True, 1.0), "case": "a"}]
+        _, out, _ = run_main("report", self.write("a.jsonl", rows))
+        self.assertIn("| case | runs | passes | partial | cost per run |", out)
+        self.assertLess(out.index("| a | 2 | 1 | 0.75 | 2.00 |"), out.index("| b | 1 | 1 | 1.00 | 1.00 |"))
 
     def test_floor_table_shows_counts_before_floor_columns(self):
         a = self.write("a.jsonl", [row("code", True, 1.0)])
         _, out, _ = run_main("floor", a, a)
-        self.assertTrue(out.startswith("| shape | runs A | runs B | costed A | costed B | score floor |"))
+        self.assertTrue(out.startswith("| shape | runs A | runs B | costed A | costed B | score floor | partial floor |"))
 
 
 if __name__ == "__main__":

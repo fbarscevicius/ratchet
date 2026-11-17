@@ -131,6 +131,38 @@ class CheckHandlingTest(unittest.TestCase):
                 self.assertEqual(row["error"], "unparseable_output")
                 self.assertIsNone(row["cost_usd"])
 
+    def test_exit_0_records_full_score_regardless_of_line(self):
+        row = self.run_with_check("print('SCORE 3/10')\n")
+        self.assertEqual(row["score"], 1.0)
+
+    def test_failing_exit_records_fraction_from_line(self):
+        row = self.run_with_check("print('SCORE 3/4')\nimport sys\nsys.exit(1)\n")
+        self.assertEqual(row["score"], 0.75)
+
+    def test_failing_exit_with_full_line_is_zero(self):
+        row = self.run_with_check("print('SCORE 4/4')\nimport sys\nsys.exit(1)\n")
+        self.assertEqual(row["score"], 0.0)
+
+    def test_broken_check_scores_zero(self):
+        row = self.run_with_check("print('SCORE 3/4')\nraise ValueError('x')\n")
+        self.assertEqual(row["score"], 0.0)
+
+    def test_check_timeout_scores_zero(self):
+        with mock.patch.object(runner, "CHECK_TIMEOUT_SECONDS", 0.5):
+            row = self.run_with_check("import time\ntime.sleep(10)\n")
+        self.assertEqual(row["score"], 0.0)
+
+
+class ParseScoreTest(unittest.TestCase):
+    def test_last_valid_score_line_wins(self):
+        self.assertEqual(runner.parse_score("SCORE 1/4\nnoise\n  SCORE 23/26  \n", True), 23 / 26)
+
+    def test_missing_or_invalid_line_falls_back_to_passed(self):
+        for out in ("", "SCORE 3/0", "SCORE 5/4", "see SCORE 1/2 here", "SCORE 1/2 extra"):
+            with self.subTest(out=out):
+                self.assertEqual(runner.parse_score(out, True), 1.0)
+                self.assertEqual(runner.parse_score(out, False), 0.0)
+
 
 class LoadCasesTest(unittest.TestCase):
     def test_directory_without_case_json_is_skipped(self):
