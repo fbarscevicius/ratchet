@@ -1,0 +1,43 @@
+{
+  "answers": {
+    "lumora_price_usd": 15,
+    "qastro_price_usd": 9,
+    "pipeweft_price_usd": 18,
+    "sso_vendors": [
+      "Lumora",
+      "Pipeweft"
+    ]
+  },
+  "claims": [
+    {
+      "text": "Lumora Team is $15.",
+      "source": "S2",
+      "quote": "From 2026-07-01 the Team plan costs $15 per user per month, billed monthly."
+    },
+    {
+      "text": "Qastro Standard is $9.",
+      "source": "S3",
+      "quote": "Standard costs $9 per user per month when billed monthly."
+    },
+    {
+      "text": "Pipeweft Core is $18.",
+      "source": "S4",
+      "quote": "Core costs $18 per user per month when billed monthly."
+    },
+    {
+      "text": "Lumora has SSO.",
+      "source": "S6",
+      "quote": "SSO through SAML is available on the Team plan and on the Business plan."
+    },
+    {
+      "text": "Pipeweft has SSO.",
+      "source": "S4",
+      "quote": "Single sign-on (SSO) with SAML and OpenID Connect is included in Core at no extra charge."
+    },
+    {
+      "text": "Qastro has no SSO.",
+      "source": "S3",
+      "quote": "Qastro does not offer single sign-on on any plan."
+    }
+  ]
+}

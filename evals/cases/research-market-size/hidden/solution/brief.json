@@ -1,0 +1,18 @@
+{
+  "answers": {
+    "market_size_2025_usd_bn": 3.42,
+    "growth_2025_pct": 12.1
+  },
+  "claims": [
+    {
+      "text": "2025 hardware revenue is 3,420 million USD, or 3.42 billion.",
+      "source": "S1",
+      "quote": "Global revenue for cold-chain monitoring hardware was USD 3,420 million in 2025"
+    },
+    {
+      "text": "Hardware revenue grew 12.1% in 2025.",
+      "source": "S3",
+      "quote": "reached USD 3.42 billion in 2025, up 12.1% from USD 3.05 billion in 2024"
+    }
+  ]
+}

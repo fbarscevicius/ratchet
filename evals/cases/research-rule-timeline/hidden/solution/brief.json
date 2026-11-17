@@ -1,0 +1,47 @@
+{
+  "answers": {
+    "changes_in_force": [
+      {
+        "change": "CVD-4",
+        "effective": "2023-09-01"
+      },
+      {
+        "change": "CVD-4-A1",
+        "effective": "2024-11-01"
+      },
+      {
+        "change": "CVD-4-A2",
+        "effective": "2026-02-01"
+      }
+    ],
+    "deadline_days_after_quarter_end": 15,
+    "min_gross_tons": 250
+  },
+  "claims": [
+    {
+      "text": "Original rule effective 2023-09-01.",
+      "source": "S1",
+      "quote": "This rule enters into force on 1 September 2023."
+    },
+    {
+      "text": "Amendment 1 effective 2024-11-01.",
+      "source": "S2",
+      "quote": "This amendment enters into force on 1 November 2024."
+    },
+    {
+      "text": "Amendment 2 effective 2026-02-01.",
+      "source": "S3",
+      "quote": "This amendment enters into force on 1 February 2026."
+    },
+    {
+      "text": "Deadline is now 15 days.",
+      "source": "S3",
+      "quote": "The words \"within 30 days\" are replaced by \"within 15 days\"."
+    },
+    {
+      "text": "Threshold is 250.",
+      "source": "S2",
+      "quote": "The words \"400 gross tons or more\" are replaced by \"250 gross tons or more\"."
+    }
+  ]
+}
