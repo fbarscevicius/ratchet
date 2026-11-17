@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "ratchet",
+  "owner": { "name": "fbarscevicius" },
+  "plugins": [
+    {
+      "name": "ratchet",
+      "source": "./",
+      "description": "Runs work against a charter, verifies it with evidence, and improves through recorded failures and a measured gate."
+    }
+  ]
+}

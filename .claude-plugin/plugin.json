@@ -1,0 +1,9 @@
+{
+  "name": "ratchet",
+  "displayName": "Ratchet",
+  "version": "0.0.1",
+  "description": "Runs work against a charter, verifies it with evidence, and improves through recorded failures and a measured gate.",
+  "author": { "name": "fbarscevicius" },
+  "repository": "https://github.com/fbarscevicius/ratchet",
+  "license": "MIT"
+}
