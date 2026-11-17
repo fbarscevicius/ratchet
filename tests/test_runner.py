@@ -1,0 +1,94 @@
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import runner
+
+CANARY = Path(__file__).resolve().parent / "cases" / "canary"
+ISOLATION = {"flags": ["--strict-mcp-config"], "env": {}}
+
+
+def session_json(**overrides):
+    base = {"total_cost_usd": 0.12, "num_turns": 3, "is_error": False}
+    return json.dumps({**base, **overrides})
+
+
+class BuildCommandTest(unittest.TestCase):
+    def test_plain_arm_has_caps_and_no_plugin(self):
+        case = runner.load_case(CANARY)
+        cmd = runner.build_command(case, "fable", "medium", None, ["--strict-mcp-config"])
+        self.assertEqual(cmd[:2], ["claude", "-p"])
+        self.assertEqual(cmd[cmd.index("--max-budget-usd") + 1], "0.5")
+        self.assertEqual(cmd[cmd.index("--max-turns") + 1], "5")
+        self.assertIn("--strict-mcp-config", cmd)
+        self.assertNotIn("--plugin-dir", cmd)
+
+    def test_plugin_arm_adds_plugin_dir(self):
+        case = runner.load_case(CANARY)
+        cmd = runner.build_command(case, "fable", "medium", Path("/x"), [])
+        self.assertEqual(cmd[cmd.index("--plugin-dir") + 1], "/x")
+
+
+class RunOnceTest(unittest.TestCase):
+    def run_with(self, launch):
+        case = runner.load_case(CANARY)
+        return runner.run_once(case, 0, "plain", "fable", "medium", None, ISOLATION, launch=launch)
+
+    def test_session_that_writes_the_answer_passes(self):
+        def launch(cmd, cwd, **kwargs):
+            (Path(cwd) / "answer.txt").write_text("42\n")
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        row = self.run_with(launch)
+        self.assertTrue(row["passed"])
+        self.assertEqual(row["cost_usd"], 0.12)
+        self.assertEqual(row["num_turns"], 3)
+        self.assertIsNone(row["error"])
+
+    def test_session_that_does_nothing_fails_with_reason(self):
+        def launch(cmd, cwd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        row = self.run_with(launch)
+        self.assertFalse(row["passed"])
+        self.assertIn("answer.txt", row["check_output"])
+
+    def test_session_cannot_see_hidden_files(self):
+        seen = {}
+
+        def launch(cmd, cwd, **kwargs):
+            seen["files"] = sorted(p.name for p in Path(cwd).rglob("*"))
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        self.run_with(launch)
+        self.assertEqual(seen["files"], ["README.md"])
+
+    def test_timeout_is_recorded_and_still_checked(self):
+        def launch(cmd, cwd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, 1)
+
+        row = self.run_with(launch)
+        self.assertEqual(row["error"], "timeout")
+        self.assertIsNone(row["cost_usd"])
+        self.assertFalse(row["passed"])
+
+    def test_unparseable_output_is_an_error(self):
+        def launch(cmd, cwd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 1, stdout="not json", stderr="boom")
+
+        row = self.run_with(launch)
+        self.assertEqual(row["error"], "unparseable_output")
+
+
+class ChargeTest(unittest.TestCase):
+    def test_unknown_cost_is_charged_at_the_case_cap(self):
+        case = runner.load_case(CANARY)
+        self.assertEqual(runner.charge({"cost_usd": None}, case), 0.5)
+        self.assertEqual(runner.charge({"cost_usd": 0.2}, case), 0.2)
+
+
+if __name__ == "__main__":
+    unittest.main()
