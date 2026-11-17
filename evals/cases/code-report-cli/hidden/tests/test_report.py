@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 WORK = os.getcwd()
+SAMPLE = os.environ["PRISTINE_SAMPLE"]
 
 
 def run(content, *args, raw=None):
@@ -27,12 +28,12 @@ def rows(out):
 
 class ReportTests(unittest.TestCase):
     def test_sample_without_flag_unchanged(self):
-        p = run(None, "FILE", raw=open(os.path.join(WORK, "sample.csv"), "rb").read())
+        p = run(None, "FILE", raw=open(SAMPLE, "rb").read())
         self.assertEqual(p.returncode, 0)
         self.assertEqual(p.stdout, "units: 14\nrevenue: 1405\n", "unflagged_output_changed")
 
     def test_sample_group_by(self):
-        raw = open(os.path.join(WORK, "sample.csv"), "rb").read()
+        raw = open(SAMPLE, "rb").read()
         p = run(None, "FILE", "--group-by", "region", raw=raw)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(rows(p.stdout), [

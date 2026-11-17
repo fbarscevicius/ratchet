@@ -11,6 +11,7 @@ def main():
     work = Path(sys.argv[1]).resolve()
     tests = Path(__file__).resolve().parent / "tests"
     dest = work / "_hidden_tests"
+    limit = float(os.environ.get("CHECK_TEST_TIMEOUT", "90"))
     try:
         if dest.exists():
             shutil.rmtree(dest)
@@ -18,8 +19,11 @@ def main():
         env = dict(os.environ, PYTHONPATH=str(work), PYTHONDONTWRITEBYTECODE="1")
         proc = subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", str(dest)],
-            cwd=work, env=env, capture_output=True, text=True, timeout=300,
+            cwd=work, env=env, capture_output=True, text=True, timeout=limit,
         )
+    except subprocess.TimeoutExpired:
+        print(f"FAIL: tests timed out after {limit:g}s (implementation may loop forever)")
+        return 1
     except Exception as exc:
         print(f"FAIL: could not run tests: {exc}")
         return 1
