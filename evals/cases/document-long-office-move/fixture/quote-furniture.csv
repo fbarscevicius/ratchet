@@ -1,0 +1,77 @@
+quote_id,valid_until,item_code,description,family,unit_price_minor,min_order_qty,tier_qty,tier_pct_off
+OOS-Q-4471,2026-11-13,DSK-SIT-120,Sit-stand desk 120cm electric,desk,36800,10,45,6
+OOS-Q-4471,2026-11-13,DSK-SIT-140,Sit-stand desk 140cm electric,desk,41200,10,45,6
+OOS-Q-4471,2026-11-13,DSK-SIT-160,Sit-stand desk 160cm electric,desk,44900,10,45,6
+OOS-Q-4471,2026-11-13,DSK-SIT-180,Sit-stand desk 180cm electric,desk,49800,10,45,6
+OOS-Q-4471,2026-11-13,DSK-FIX-120,Fixed height desk 120cm,desk,21900,10,45,6
+OOS-Q-4471,2026-11-13,DSK-FIX-140,Fixed height desk 140cm,desk,24400,10,45,6
+OOS-Q-4471,2026-11-13,DSK-FIX-160,Fixed height desk 160cm,desk,27800,10,45,6
+OOS-Q-4471,2026-11-13,DSK-BNCH-240,"Bench desk 240cm, four seats",desk,98000,2,,
+OOS-Q-4471,2026-11-13,CHR-ERG-200,"Ergonomic task chair, 4D arms, lumbar",chair,24500,10,42,8
+OOS-Q-4471,2026-11-13,CHR-MESH-150,"Mesh task chair, fixed arms",chair,17800,10,42,8
+OOS-Q-4471,2026-11-13,CHR-MESH-120,"Mesh task chair, no arms",chair,13900,10,42,8
+OOS-Q-4471,2026-11-13,CHR-EXEC-300,"Executive chair, leather",chair,61500,2,,
+OOS-Q-4471,2026-11-13,CHR-VST-90,Visitor chair,chair,9800,4,,
+OOS-Q-4471,2026-11-13,CHR-STL-65,Counter stool,chair,8700,4,,
+OOS-Q-4471,2026-11-13,MTG-CHR-STK,Stacking meeting chair,meeting,5400,40,,
+OOS-Q-4471,2026-11-13,MTG-CHR-PAD,Padded stacking meeting chair,meeting,7200,40,,
+OOS-Q-4471,2026-11-13,MTG-TBL-6,Meeting table 6 seats,meeting,58000,1,,
+OOS-Q-4471,2026-11-13,MTG-TBL-8,Meeting table 8 seats,meeting,74500,1,,
+OOS-Q-4471,2026-11-13,MTG-TBL-12,Boardroom table 12 seats,meeting,189000,1,,
+OOS-Q-4471,2026-11-13,MTG-TBL-FLD,Folding training table,meeting,21500,6,,
+OOS-Q-4471,2026-11-13,LKR-2,"Personal locker bank, 2 doors",storage,18900,5,10,5
+OOS-Q-4471,2026-11-13,LKR-4,"Personal locker bank, 4 doors",storage,24900,5,10,5
+OOS-Q-4471,2026-11-13,LKR-6,"Personal locker bank, 6 doors",storage,33800,5,10,5
+OOS-Q-4471,2026-11-13,CAB-FIL-2,"Filing cabinet, 2 drawers",storage,31200,2,,
+OOS-Q-4471,2026-11-13,CAB-FIL-3,"Filing cabinet, 3 drawers",storage,38700,2,,
+OOS-Q-4471,2026-11-13,CAB-FIL-4,"Filing cabinet, 4 drawers",storage,45900,2,,
+OOS-Q-4471,2026-11-13,SHF-OPEN-80,Open shelving unit 80cm,storage,16800,2,,
+OOS-Q-4471,2026-11-13,SHF-OPEN-120,Open shelving unit 120cm,storage,22400,2,,
+OOS-Q-4471,2026-11-13,PED-MOB-3,"Mobile pedestal, 3 drawers",storage,14200,10,40,5
+OOS-Q-4471,2026-11-13,PED-MOB-2,"Mobile pedestal, 2 drawers",storage,11800,10,40,5
+OOS-Q-4471,2026-11-13,MON-ARM-1,"Monitor arm, 1 screen",accessory,5600,10,40,6
+OOS-Q-4471,2026-11-13,MON-ARM-2,"Monitor arm, 2 screen",accessory,7900,10,40,6
+OOS-Q-4471,2026-11-13,MON-RSR-1,Monitor riser,accessory,3400,10,,
+OOS-Q-4471,2026-11-13,WB-1800,Whiteboard 180cm,accessory,12900,2,,
+OOS-Q-4471,2026-11-13,WB-1200,Whiteboard 120cm,accessory,8400,2,,
+OOS-Q-4471,2026-11-13,WB-MOB,Mobile whiteboard,accessory,21800,1,,
+OOS-Q-4471,2026-11-13,PNL-ACS-1200,Acoustic desk panel 120cm,accessory,9600,10,30,7
+OOS-Q-4471,2026-11-13,PNL-ACS-1600,Acoustic desk panel 160cm,accessory,11800,10,30,7
+OOS-Q-4471,2026-11-13,SOF-LNG-2,"Lounge sofa, two seat",lounge,78000,1,,
+OOS-Q-4471,2026-11-13,SOF-LNG-3,"Lounge sofa, three seat",lounge,99500,1,,
+OOS-Q-4471,2026-11-13,SOF-MOD-4,"Modular lounge set, four pieces",lounge,164000,1,,
+OOS-Q-4471,2026-11-13,TBL-COF-1,Coffee table,lounge,16400,2,,
+OOS-Q-4471,2026-11-13,TBL-SDE-1,Side table,lounge,9200,2,,
+OOS-Q-4471,2026-11-13,PUF-RND,Round pouffe,lounge,6800,4,,
+OOS-Q-4471,2026-11-13,KIT-TBL-4,"Kitchen high table, four stools",kitchen,52000,1,,
+OOS-Q-4471,2026-11-13,KIT-STL-1,Kitchen stool,kitchen,7400,8,,
+OOS-Q-4471,2026-11-13,KIT-BIN-3,"Recycling bin station, three stream",kitchen,8800,2,,
+OOS-Q-4471,2026-11-13,RCP-DSK-1,"Reception desk, modular",reception,215000,1,,
+OOS-Q-4471,2026-11-13,RCP-CHR-1,Reception chair,reception,29800,1,,
+OOS-Q-4471,2026-11-13,RCP-SGN-1,"Reception wall sign, brushed steel",reception,38000,1,,
+OOS-Q-4471,2026-11-13,PHN-BTH-1,"Phone booth, single person",booth,289000,1,,
+OOS-Q-4471,2026-11-13,PHN-BTH-4,"Meeting pod, four person",booth,465000,1,,
+OOS-Q-4471,2026-11-13,CBL-TRY-1,Under-desk cable tray,accessory,2100,20,60,5
+OOS-Q-4471,2026-11-13,PWR-DSK-4,"Desk power module, four outlets",accessory,4600,20,60,5
+OOS-Q-4471,2026-11-13,RUG-AR-2,Acoustic rug 200cm,lounge,31000,2,,
+OOS-Q-4471,2026-11-13,CLK-WL-1,"Wall clock, 40cm",accessory,2400,4,,
+OOS-Q-4471,2026-11-13,COT-RK-10,"Coat rack, ten hooks",storage,11200,2,,
+OOS-Q-4471,2026-11-13,UMB-ST-1,Umbrella stand,storage,2900,2,,
+OOS-Q-4471,2026-11-13,FLR-MAT-1,Anti-fatigue floor mat,accessory,4900,10,40,5
+OOS-Q-4471,2026-11-13,PLN-LRG-1,Large planter with insert,lounge,14500,2,,
+OOS-Q-4471,2026-11-13,PLN-SML-1,Small desk planter,lounge,2300,10,,
+OOS-Q-4471,2026-11-13,FRM-ART-1,"Framed print, large",lounge,12600,2,,
+OOS-Q-4471,2026-11-13,DSK-HOT-100,Hot-desk pedestal-free desk 100cm,desk,29800,10,45,6
+OOS-Q-4471,2026-11-13,DSK-CPT-80,Compact desk 80cm,desk,19800,10,45,6
+OOS-Q-4471,2026-11-13,CHR-TRN-1,Training room chair with tablet arm,chair,15400,10,42,8
+OOS-Q-4471,2026-11-13,TBL-CAF-4,"Cafe table, four seat",lounge,24800,2,,
+OOS-Q-4471,2026-11-13,STL-HGH-1,Height-adjustable drafting stool,chair,14800,4,,
+OOS-Q-4471,2026-11-13,SCR-FLR-1,Freestanding screen divider,accessory,17600,2,,
+OOS-Q-4471,2026-11-13,SCR-DSK-1,Desk-mounted privacy screen,accessory,5800,10,40,6
+OOS-Q-4471,2026-11-13,LMP-DSK-1,LED desk lamp,accessory,3900,10,40,5
+OOS-Q-4471,2026-11-13,LMP-FLR-1,Floor uplighter,lounge,11900,2,,
+OOS-Q-4471,2026-11-13,BIN-DSK-1,Under-desk waste bin,accessory,1500,20,,
+OOS-Q-4471,2026-11-13,TRL-AV-1,"AV trolley, lockable",accessory,33500,1,,
+OOS-Q-4471,2026-11-13,SHF-LIB-1,"Library shelving, tall",storage,39600,2,,
+OOS-Q-4471,2026-11-13,TBL-ADJ-1,Height-adjustable standing table,meeting,52800,1,,
+OOS-Q-4471,2026-11-13,CHR-BNCH-1,"Waiting bench, two seat",reception,44700,1,,

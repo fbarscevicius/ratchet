@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "required": ["tasks", "milestones", "budget", "seat_allocation", "risks"],
+  "properties": {
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "owner", "start_date", "due_date", "depends_on", "category"],
+        "properties": {
+          "key": {"type": "string", "enum": ["LEASE_SURRENDER_NOTICE", "FIRESTOP_INSPECTION", "CABLING_INSTALL", "AV_INSTALL", "FURNITURE_ORDER", "FURNITURE_DELIVERY", "MOVER_BOOKING", "LIFT_BOOKING", "SEAT_PLAN_PUBLISH", "STAFF_COMMS", "SECURITY_PASSES", "PACK_DAY", "MOVE_EXECUTION", "DILAPIDATIONS_WORKS", "KEY_HANDBACK", "BUDGET_SIGNOFF", "PLANT_RELOCATION", "PHONE_LINE_PORTING"]},
+          "title": {"type": "string", "description": "optional free text"},
+          "owner": {"type": "string", "description": "staff_id from staff.csv, for example S005"},
+          "start_date": {"type": "string", "description": "YYYY-MM-DD"},
+          "due_date": {"type": "string", "description": "YYYY-MM-DD"},
+          "depends_on": {"type": "array", "items": {"type": "string", "description": "task keys"}},
+          "category": {"type": "string", "enum": ["legal", "facilities", "it", "procurement", "logistics", "people", "finance", "comms"]}
+        }
+      }
+    },
+    "milestones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "date"],
+        "properties": {
+          "key": {"type": "string", "enum": ["MOVE_DAY", "SURRENDER_NOTICE_DEADLINE", "DILAPIDATIONS_DEADLINE"]},
+          "date": {"type": "string", "description": "YYYY-MM-DD"}
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "required": ["currency", "lines", "total_minor", "total_approver_role"],
+      "properties": {
+        "currency": {"type": "string", "enum": ["GBP"]},
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["vendor", "item_code", "quantity", "unit_price_minor", "line_total_minor", "approver_role"],
+            "properties": {
+              "vendor": {"type": "string", "enum": ["Orrin Office Supply", "Lumen Cable & AV", "Fenwick Removals"]},
+              "item_code": {"type": "string", "description": "exactly as in the vendor quote"},
+              "option": {"type": "string", "description": "optional free text"},
+              "quantity": {"type": "integer"},
+              "unit_price_minor": {"type": "integer", "description": "pence, after any tier discount, rounded"},
+              "line_total_minor": {"type": "integer", "description": "pence"},
+              "approver_role": {"type": "string", "enum": ["facilities_manager", "finance_director", "coo", "board"]}
+            }
+          }
+        },
+        "total_minor": {"type": "integer", "description": "pence"},
+        "total_approver_role": {"type": "string", "enum": ["facilities_manager", "finance_director", "coo", "board"]}
+      }
+    },
+    "seat_allocation": {
+      "type": "array",
+      "description": "one row per zone and team that has seats",
+      "items": {
+        "type": "object",
+        "required": ["zone", "team", "count"],
+        "properties": {
+          "zone": {"type": "string", "enum": ["Z1", "Z2", "Z3", "Z4", "Z5"]},
+          "team": {"type": "string", "enum": ["LDR", "DAT", "PLT", "SAL", "SUP", "FIN", "PPL", "FAC"]},
+          "count": {"type": "integer"}
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "owner", "category"],
+        "properties": {
+          "key": {"type": "string", "enum": ["LIFT_ACCESS", "CABLING_SLIP", "BUDGET_OVERRUN", "KEY_PERSON_LEAVE"]},
+          "description": {"type": "string", "description": "optional free text"},
+          "owner": {"type": "string", "description": "staff_id from staff.csv"},
+          "category": {"type": "string", "enum": ["schedule", "budget", "access", "people", "vendor"]}
+        }
+      }
+    }
+  }
+}

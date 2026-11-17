@@ -1,0 +1,48 @@
+staff_id,name,team,role,start_date,end_date,location,leave_from,leave_to,deputy_id
+S001,Ines Calloway,LDR,Chief Operating Officer,2019-03-04,,office,,,
+S002,Marcus Pell,LDR,Chief Executive Officer,2017-06-01,,office,,,
+S003,Hester Lund,LDR,Chief Technology Officer,2018-01-15,,office,2026-12-21,2027-01-01,
+S004,Vikram Soto,LDR,Chief Financial Officer,2019-09-02,,office,,,
+S005,Tobias Hale,FIN,Finance Director,2018-04-09,,office,2026-10-19,2026-10-23,S006
+S006,Wen Tran,FIN,Financial Controller,2020-02-17,,office,,,S005
+S007,Ophelia Marsh,FIN,Accountant,2022-08-01,,office,,,
+S008,Sunita Vance,PPL,People Lead,2019-05-13,,office,2026-11-23,2026-11-27,S009
+S009,Bram Ostrow,PPL,People Partner,2023-01-09,,office,,,
+S010,Rafael Dunmore,FAC,Facilities Manager,2018-10-01,,office,2026-12-28,2027-01-04,S011
+S011,Imogen Fraser,FAC,Facilities Coordinator,2021-03-22,,office,,,S010
+S012,Priya Nair,FAC,Facilities Assistant,2024-05-06,,office,,,S011
+S013,Callum Reyes,FAC,Facilities Officer,2020-11-02,2026-09-30,office,,,S011
+S014,Mei-Lin Okoro,PLT,IT Lead,2018-07-16,,office,2026-11-02,2026-11-06,S015
+S015,Dev Anand,PLT,Network Engineer,2021-09-13,,office,,,S014
+S016,Kofi Mensah,PLT,Platform Engineer,2020-01-20,,office,,,
+S017,Ludmila Brandt,PLT,Platform Engineer,2021-04-12,,office,2026-12-14,2026-12-18,
+S018,Tariq Haddad,PLT,Site Reliability Engineer,2022-02-07,,office,,,
+S019,Noor Elias,PLT,Platform Engineer,2022-10-03,,office,,,
+S020,Piet Vanderhoek,PLT,Security Engineer,2023-03-13,,office,,,
+S021,Saoirse Quill,PLT,Platform Engineer,2024-01-08,,hybrid,,,
+S022,Jun Ito,PLT,Platform Engineer,2027-02-01,,office,,,
+S023,Greta Ahlberg,DAT,Data Lead,2018-02-05,,office,2026-12-21,2027-01-03,S024
+S024,Anselm Roche,DAT,Senior Analyst,2019-11-18,,office,,,
+S025,Beatrix Holm,DAT,Data Scientist,2020-06-08,,office,,,
+S026,Cyrus Dahl,DAT,Data Engineer,2021-01-11,,office,,,
+S027,Delphine Ruiz,DAT,Data Scientist,2021-08-23,,office,,,
+S028,Emeka Obi,DAT,Analyst,2022-05-16,,office,,,
+S029,Fiona Marchetti,DAT,Data Engineer,2023-02-06,,hybrid,,,
+S030,Gustav Lindqvist,DAT,Analyst,2023-09-18,,office,,,
+S031,Hana Kobayashi,DAT,Data Scientist,2027-01-11,,office,,,
+S032,Idris Faulkner,DAT,Data Scientist,2022-03-14,,remote,,,
+S033,Jasper Quinn,SAL,Head of Sales,2018-09-03,,office,,,S034
+S034,Keira Doyle,SAL,Account Executive,2020-03-02,,office,,,
+S035,Lorenzo Bianchi,SAL,Account Executive,2021-06-14,,office,,,
+S036,Mirela Stan,SAL,Sales Engineer,2022-01-24,,office,,,
+S037,Nikolai Orlov,SAL,Account Executive,2022-09-12,,hybrid,,,
+S038,Odette Laurent,SAL,Sales Development Rep,2024-02-19,,office,,,
+S039,Pascal Verne,SAL,Account Executive,2020-10-05,2026-11-30,office,,,
+S040,Quentin Ayo,SAL,Account Executive,2023-05-08,,remote,,,
+S041,Rosalind Achebe,SUP,Head of Support,2019-01-14,,office,,,S042
+S042,Soren Pike,SUP,Support Engineer,2020-08-17,,office,,,
+S043,Talia Mbeki,SUP,Support Engineer,2021-11-08,,office,,,
+S044,Ulrich Vega,SUP,Support Analyst,2022-06-20,,office,,,
+S045,Valentina Cruz,SUP,Support Analyst,2023-07-10,2027-03-31,hybrid,,,
+S046,Wilhelmina Strand,SUP,Support Engineer,2022-04-04,,remote,,,
+S047,Xavier Odom,SUP,Support Analyst,2027-01-19,,office,,,

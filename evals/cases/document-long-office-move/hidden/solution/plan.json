@@ -1,0 +1,336 @@
+{
+ "tasks": [
+  {
+   "key": "LEASE_SURRENDER_NOTICE",
+   "title": "Lease Surrender Notice",
+   "owner": "S006",
+   "start_date": "2026-10-23",
+   "due_date": "2026-10-23",
+   "depends_on": [],
+   "category": "legal"
+  },
+  {
+   "key": "FIRESTOP_INSPECTION",
+   "title": "Firestop Inspection",
+   "owner": "S010",
+   "start_date": "2026-10-26",
+   "due_date": "2026-10-30",
+   "depends_on": [],
+   "category": "facilities"
+  },
+  {
+   "key": "CABLING_INSTALL",
+   "title": "Cabling Install",
+   "owner": "S015",
+   "start_date": "2026-12-18",
+   "due_date": "2026-12-18",
+   "depends_on": [
+    "FIRESTOP_INSPECTION"
+   ],
+   "category": "it"
+  },
+  {
+   "key": "AV_INSTALL",
+   "title": "Av Install",
+   "owner": "S014",
+   "start_date": "2027-01-08",
+   "due_date": "2027-01-08",
+   "depends_on": [
+    "FIRESTOP_INSPECTION",
+    "FURNITURE_DELIVERY"
+   ],
+   "category": "it"
+  },
+  {
+   "key": "FURNITURE_ORDER",
+   "title": "Furniture Order",
+   "owner": "S010",
+   "start_date": "2026-10-22",
+   "due_date": "2026-10-22",
+   "depends_on": [
+    "BUDGET_SIGNOFF"
+   ],
+   "category": "procurement"
+  },
+  {
+   "key": "FURNITURE_DELIVERY",
+   "title": "Furniture Delivery",
+   "owner": "S011",
+   "start_date": "2026-12-31",
+   "due_date": "2026-12-31",
+   "depends_on": [
+    "CABLING_INSTALL",
+    "FURNITURE_ORDER"
+   ],
+   "category": "logistics"
+  },
+  {
+   "key": "MOVER_BOOKING",
+   "title": "Mover Booking",
+   "owner": "S010",
+   "start_date": "2026-10-30",
+   "due_date": "2026-10-30",
+   "depends_on": [
+    "BUDGET_SIGNOFF"
+   ],
+   "category": "procurement"
+  },
+  {
+   "key": "LIFT_BOOKING",
+   "title": "Lift Booking",
+   "owner": "S010",
+   "start_date": "2026-12-22",
+   "due_date": "2026-12-22",
+   "depends_on": [],
+   "category": "facilities"
+  },
+  {
+   "key": "SEAT_PLAN_PUBLISH",
+   "title": "Seat Plan Publish",
+   "owner": "S008",
+   "start_date": "2026-12-23",
+   "due_date": "2026-12-23",
+   "depends_on": [],
+   "category": "people"
+  },
+  {
+   "key": "STAFF_COMMS",
+   "title": "Staff Comms",
+   "owner": "S008",
+   "start_date": "2026-10-23",
+   "due_date": "2026-10-23",
+   "depends_on": [],
+   "category": "comms"
+  },
+  {
+   "key": "SECURITY_PASSES",
+   "title": "Security Passes",
+   "owner": "S012",
+   "start_date": "2027-01-04",
+   "due_date": "2027-01-04",
+   "depends_on": [
+    "SEAT_PLAN_PUBLISH"
+   ],
+   "category": "facilities"
+  },
+  {
+   "key": "PACK_DAY",
+   "title": "Pack Day",
+   "owner": "S011",
+   "start_date": "2027-01-15",
+   "due_date": "2027-01-15",
+   "depends_on": [],
+   "category": "logistics"
+  },
+  {
+   "key": "MOVE_EXECUTION",
+   "title": "Move Execution",
+   "owner": "S011",
+   "start_date": "2027-01-16",
+   "due_date": "2027-01-16",
+   "depends_on": [
+    "MOVER_BOOKING",
+    "LIFT_BOOKING",
+    "PACK_DAY",
+    "AV_INSTALL"
+   ],
+   "category": "logistics"
+  },
+  {
+   "key": "DILAPIDATIONS_WORKS",
+   "title": "Dilapidations Works",
+   "owner": "S010",
+   "start_date": "2027-01-29",
+   "due_date": "2027-01-29",
+   "depends_on": [
+    "MOVE_EXECUTION"
+   ],
+   "category": "facilities"
+  },
+  {
+   "key": "KEY_HANDBACK",
+   "title": "Key Handback",
+   "owner": "S005",
+   "start_date": "2027-02-26",
+   "due_date": "2027-02-26",
+   "depends_on": [
+    "DILAPIDATIONS_WORKS"
+   ],
+   "category": "legal"
+  },
+  {
+   "key": "BUDGET_SIGNOFF",
+   "title": "Budget Signoff",
+   "owner": "S001",
+   "start_date": "2026-10-21",
+   "due_date": "2026-10-21",
+   "depends_on": [],
+   "category": "finance"
+  }
+ ],
+ "milestones": [
+  {
+   "key": "MOVE_DAY",
+   "date": "2027-01-16"
+  },
+  {
+   "key": "SURRENDER_NOTICE_DEADLINE",
+   "date": "2026-10-30"
+  },
+  {
+   "key": "DILAPIDATIONS_DEADLINE",
+   "date": "2027-01-29"
+  }
+ ],
+ "budget": {
+  "currency": "GBP",
+  "lines": [
+   {
+    "vendor": "Orrin Office Supply",
+    "item_code": "DSK-SIT-140",
+    "quantity": 43,
+    "unit_price_minor": 41200,
+    "line_total_minor": 1771600,
+    "approver_role": "coo"
+   },
+   {
+    "vendor": "Orrin Office Supply",
+    "item_code": "CHR-MESH-150",
+    "quantity": 43,
+    "unit_price_minor": 16376,
+    "line_total_minor": 704168,
+    "approver_role": "finance_director"
+   },
+   {
+    "vendor": "Orrin Office Supply",
+    "item_code": "MTG-CHR-STK",
+    "quantity": 40,
+    "unit_price_minor": 5400,
+    "line_total_minor": 216000,
+    "approver_role": "facilities_manager"
+   },
+   {
+    "vendor": "Orrin Office Supply",
+    "item_code": "LKR-4",
+    "quantity": 10,
+    "unit_price_minor": 23655,
+    "line_total_minor": 236550,
+    "approver_role": "facilities_manager"
+   },
+   {
+    "vendor": "Lumen Cable & AV",
+    "item_code": "CAB-DROP-C6",
+    "quantity": 60,
+    "unit_price_minor": 9400,
+    "line_total_minor": 564000,
+    "approver_role": "finance_director"
+   },
+   {
+    "vendor": "Lumen Cable & AV",
+    "item_code": "AV-PKG-B",
+    "quantity": 1,
+    "unit_price_minor": 960000,
+    "line_total_minor": 960000,
+    "approver_role": "finance_director"
+   },
+   {
+    "vendor": "Lumen Cable & AV",
+    "item_code": "AV-PKG-A",
+    "quantity": 3,
+    "unit_price_minor": 310000,
+    "line_total_minor": 930000,
+    "approver_role": "finance_director"
+   },
+   {
+    "vendor": "Fenwick Removals",
+    "item_code": "FRM-CRATE",
+    "quantity": 160,
+    "unit_price_minor": 447,
+    "line_total_minor": 71520,
+    "approver_role": "facilities_manager"
+   },
+   {
+    "vendor": "Fenwick Removals",
+    "item_code": "FRM-IT-HANDLING",
+    "quantity": 40,
+    "unit_price_minor": 2100,
+    "line_total_minor": 84000,
+    "approver_role": "facilities_manager"
+   },
+   {
+    "vendor": "Fenwick Removals",
+    "item_code": "FRM-SAT-MOVE",
+    "quantity": 1,
+    "unit_price_minor": 315000,
+    "line_total_minor": 315000,
+    "approver_role": "finance_director"
+   }
+  ],
+  "total_minor": 5852838,
+  "total_approver_role": "board"
+ },
+ "seat_allocation": [
+  {
+   "zone": "Z5",
+   "team": "LDR",
+   "count": 4
+  },
+  {
+   "zone": "Z1",
+   "team": "FIN",
+   "count": 3
+  },
+  {
+   "zone": "Z1",
+   "team": "PPL",
+   "count": 2
+  },
+  {
+   "zone": "Z1",
+   "team": "DAT",
+   "count": 7
+  },
+  {
+   "zone": "Z2",
+   "team": "DAT",
+   "count": 2
+  },
+  {
+   "zone": "Z2",
+   "team": "SUP",
+   "count": 5
+  },
+  {
+   "zone": "Z2",
+   "team": "FAC",
+   "count": 3
+  },
+  {
+   "zone": "Z3",
+   "team": "PLT",
+   "count": 8
+  },
+  {
+   "zone": "Z4",
+   "team": "SAL",
+   "count": 6
+  }
+ ],
+ "risks": [
+  {
+   "key": "LIFT_ACCESS",
+   "owner": "S010",
+   "category": "access"
+  },
+  {
+   "key": "CABLING_SLIP",
+   "owner": "S015",
+   "category": "schedule"
+  },
+  {
+   "key": "BUDGET_OVERRUN",
+   "owner": "S005",
+   "category": "budget"
+  }
+ ]
+}
