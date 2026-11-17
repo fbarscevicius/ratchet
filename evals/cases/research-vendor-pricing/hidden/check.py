@@ -21,7 +21,9 @@ CONFIG = {'BAD_SOURCES': {'S5': 'forum post, unofficial'},
                'options': [{'all': ['$18'], 'sources': ['S4']}]},
               {'answer': 'sso_vendors',
                'label': 'sso_vendors (Lumora)',
-               'options': [{'all': ['SSO through SAML'], 'sources': ['S6']},
+               'options': [{'all': ['SAML is available'], 'sources': ['S6']},
+                           {'all': ['available on the Team plan'], 'sources': ['S6']},
+                           {'all': ['Team plan and on the Business plan'], 'sources': ['S6']},
                            {'all': ['single sign-on (SSO)'], 'sources': ['S1']}]},
               {'answer': 'sso_vendors',
                'label': 'sso_vendors (Pipeweft)',
@@ -41,6 +43,7 @@ CONFIG = {'BAD_SOURCES': {'S5': 'forum post, unofficial'},
                            '["Lumora"]': 'Pipeweft includes SSO; the forum claim is wrong'}}}
 
 MIN_QUOTE = 20
+MAX_QUOTE = 400
 
 
 def fail(msg):
@@ -87,6 +90,8 @@ def main():
         src = src.strip().removesuffix(".md")
         if not isinstance(quote, str) or len(norm(quote)) < MIN_QUOTE:
             fail(f"claim {i} quote is missing or shorter than {MIN_QUOTE} characters")
+        if len(norm(quote)) > MAX_QUOTE:
+            fail(f"claim {i} quote is too long (limit {MAX_QUOTE} characters)")
         file = sources_dir / f"{src}.md"
         if not file.is_file():
             fail(f"claim {i} cites {src}, which is not a source file")

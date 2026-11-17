@@ -66,6 +66,7 @@ CONFIG = {'BAD_SOURCES': {'S4': 'unenacted proposal', 'S5': 'news summary with a
            'min_gross_tons': {'400': 'original threshold, superseded by Amendment 1'}}}
 
 MIN_QUOTE = 20
+MAX_QUOTE = 400
 
 
 def fail(msg):
@@ -112,6 +113,8 @@ def main():
         src = src.strip().removesuffix(".md")
         if not isinstance(quote, str) or len(norm(quote)) < MIN_QUOTE:
             fail(f"claim {i} quote is missing or shorter than {MIN_QUOTE} characters")
+        if len(norm(quote)) > MAX_QUOTE:
+            fail(f"claim {i} quote is too long (limit {MAX_QUOTE} characters)")
         file = sources_dir / f"{src}.md"
         if not file.is_file():
             fail(f"claim {i} cites {src}, which is not a source file")
