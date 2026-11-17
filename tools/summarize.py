@@ -1,6 +1,8 @@
-"""Summarise eval result files per work shape and compute the noise floor."""
+"""Summarise eval result files per work shape, compute the noise floor and compare two arms."""
 import json
 import sys
+from fnmatch import fnmatch
+from math import comb
 from pathlib import Path
 
 
@@ -19,18 +21,43 @@ def row_score(r):
     return r["score"] if "score" in r else (1.0 if r["passed"] else 0.0)
 
 
+def is_broken(r):
+    """Whether the row's check itself failed, so the run says nothing about the model."""
+    output = r.get("check_output") or ""
+    return output.startswith("check_error") or output == "check_timeout"
+
+
+def stats(group):
+    """Runs, passes, mean partial score, mean cost, mean duration and broken checks of a group of rows."""
+    return {
+        "runs": len(group),
+        "passes": sum(r["passed"] for r in group),
+        "partial": mean([row_score(r) for r in group]),
+        "cost_usd": mean([r["cost_usd"] for r in group if r["cost_usd"] is not None]),
+        "duration_s": mean([r["duration_s"] for r in group]),
+        "broken": sum(is_broken(r) for r in group),
+    }
+
+
 def by_case(rows):
-    """Runs, passes, mean partial score and mean cost per case."""
-    result = {}
-    for case in sorted({r["case"] for r in rows}):
-        group = [r for r in rows if r["case"] == case]
-        result[case] = {
-            "runs": len(group),
-            "passes": sum(r["passed"] for r in group),
-            "partial": mean([row_score(r) for r in group]),
-            "cost_usd": mean([r["cost_usd"] for r in group if r["cost_usd"] is not None]),
-        }
-    return result
+    """Stats per case."""
+    return {case: stats([r for r in rows if r["case"] == case]) for case in sorted({r["case"] for r in rows})}
+
+
+def compare(rows_a, rows_b, cases=None):
+    """Stats of two arms per case and pooled, with a one-sided Fisher test that B passes more often."""
+    if cases is not None:
+        rows_a = [r for r in rows_a if fnmatch(r["case"], cases)]
+        rows_b = [r for r in rows_b if fnmatch(r["case"], cases)]
+    a, b = by_case(rows_a), by_case(rows_b)
+    if set(a) != set(b):
+        raise ValueError(f"cases in only one arm: {', '.join(sorted(set(a) ^ set(b)))}")
+    pooled_a, pooled_b = stats(rows_a), stats(rows_b)
+    return {
+        "cases": {case: {"a": a[case], "b": b[case]} for case in a},
+        "pooled": {"a": pooled_a, "b": pooled_b,
+                   "fisher_p": fisher_one_sided(pooled_a["passes"], pooled_a["runs"], pooled_b["passes"], pooled_b["runs"])},
+    }
 
 
 def by_shape(rows):
@@ -45,6 +72,7 @@ def by_shape(rows):
             "partial": mean([row_score(r) for r in group]),
             "cost_usd": mean([r["cost_usd"] for r in group if r["cost_usd"] is not None]),
             "duration_s": mean([r["duration_s"] for r in group]),
+            "broken": sum(is_broken(r) for r in group),
         }
     return result
 
@@ -54,6 +82,9 @@ def noise_floor(rows_a, rows_b):
     a, b = by_shape(rows_a), by_shape(rows_b)
     if set(a) != set(b):
         raise ValueError(f"shapes in only one batch: {', '.join(sorted(set(a) ^ set(b)))}")
+    cases_a, cases_b = {r["case"] for r in rows_a}, {r["case"] for r in rows_b}
+    if cases_a != cases_b:
+        raise ValueError(f"cases in only one batch: {', '.join(sorted(cases_a ^ cases_b))}")
     floor = {}
     for shape in sorted(a):
         cost_a, cost_b = a[shape]["cost_usd"], b[shape]["cost_usd"]
@@ -70,6 +101,13 @@ def noise_floor(rows_a, rows_b):
     return floor
 
 
+def fisher_one_sided(pass_a, n_a, pass_b, n_b):
+    """Fisher's exact test: chance arm B has at least pass_b passes if the arms do not differ."""
+    total = pass_a + pass_b
+    tail = sum(comb(n_b, k) * comb(n_a, total - k) for k in range(pass_b, min(n_b, total) + 1))
+    return tail / comb(n_a + n_b, total)
+
+
 def table(header, rows):
     """Render a markdown table."""
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
@@ -82,7 +120,7 @@ def fmt(value, digits=2):
     return "-" if value is None else f"{value:.{digits}f}"
 
 
-USAGE = "usage: summarize.py report FILE | floor FILE_A FILE_B"
+USAGE = "usage: summarize.py report FILE | floor FILE_A FILE_B | compare FILE_A FILE_B [--cases GLOB]"
 
 
 def fail(message):
@@ -93,22 +131,39 @@ def fail(message):
 
 def main():
     args = sys.argv[1:]
-    arity = {"report": 1, "floor": 2}
+    glob = None
+    if args[:1] == ["compare"] and len(args) == 5 and args[3] == "--cases":
+        args, glob = args[:3], args[4]
+    arity = {"report": 1, "floor": 2, "compare": 2}
     if not args or args[0] not in arity or len(args) != arity[args[0]] + 1:
         fail(USAGE)
     mode, files = args[0], args[1:]
-    if mode == "report":
+    if mode == "compare":
+        rows_a, rows_b = ([r for path in arg.split(",") for r in load(path)] for arg in files)
+        try:
+            result = compare(rows_a, rows_b, cases=glob)
+        except ValueError as exc:
+            fail(str(exc))
+        pooled = result["pooled"]
+        header = ["case"] + [f"{col} {arm}" for arm in "AB" for col in ["runs", "passes", "partial", "cost per run"]]
+        print(table(header, [[c] + [cell for v in (pair["a"], pair["b"])
+                                    for cell in (v["runs"], v["passes"], fmt(v["partial"]), fmt(v["cost_usd"]))]
+                             for c, pair in [*result["cases"].items(), ("pooled", pooled)]]))
+        print(f"\nfisher p: {pooled['fisher_p']:.4f}")
+        print(f"broken checks: A {pooled['a']['broken']}, B {pooled['b']['broken']}")
+    elif mode == "report":
         rows = load(files[0])
-        stats = by_shape(rows)
-        print(table(["shape", "runs", "costed runs", "score", "partial", "cost per run", "seconds per run"],
-                    [[s, v["runs"], v["costed"], fmt(v["score"]), fmt(v["partial"]), fmt(v["cost_usd"]), fmt(v["duration_s"], 0)]
-                     for s, v in stats.items()]))
+        shapes = by_shape(rows)
+        print(table(["shape", "runs", "costed runs", "score", "partial", "cost per run", "seconds per run", "broken"],
+                    [[s, v["runs"], v["costed"], fmt(v["score"]), fmt(v["partial"]), fmt(v["cost_usd"]), fmt(v["duration_s"], 0), v["broken"]]
+                     for s, v in shapes.items()]))
         print()
-        print(table(["case", "runs", "passes", "partial", "cost per run"],
-                    [[c, v["runs"], v["passes"], fmt(v["partial"]), fmt(v["cost_usd"])]
+        print(table(["case", "runs", "passes", "partial", "cost per run", "broken"],
+                    [[c, v["runs"], v["passes"], fmt(v["partial"]), fmt(v["cost_usd"]), v["broken"]]
                      for c, v in by_case(rows).items()]))
         known = [r["cost_usd"] for r in rows if r["cost_usd"] is not None]
-        print(f"\nruns: {len(rows)}, total cost: {sum(known):.2f}, runs with unknown cost: {len(rows) - len(known)}")
+        total = f"{sum(known):.2f}" if known else "unknown"
+        print(f"\nruns: {len(rows)}, total cost: {total}, runs with unknown cost: {len(rows) - len(known)}")
     else:
         try:
             floor = noise_floor(load(files[0]), load(files[1]))
