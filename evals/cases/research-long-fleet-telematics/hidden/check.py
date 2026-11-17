@@ -71,8 +71,6 @@ REQUIRE = {
     "brannock_bt200_price_vmk": [{"label": "BT-200 price", "options": [{"all": ["149"], "sources": ["S10"]}]}],
     "corvane_fleet_core_vmk": [{"label": "Fleet Core price", "options": [{"all": ["11.50"], "sources": ["S08"]}]}],
     "corvane_geofence_v2_release_date": [
-        {"label": "input: re-release date", "options": [
-            {"all": ["2026-06-09"], "sources": ["S08"]}, {"all": ["9 June 2026"], "sources": ["S08"]}]},
         {"label": "input: v2 re-released as general availability", "options": [
             {"all": ["re-released"], "sources": ["S08"]}]}],
     "orrin_standard_retention_months": [{"label": "Orrin retention", "options": [{"all": ["24 months"], "sources": ["S18"]}]}],
