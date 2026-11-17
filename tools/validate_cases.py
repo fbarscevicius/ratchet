@@ -1,5 +1,6 @@
 """Check that each eval case is well formed and that its check is sound."""
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -56,7 +57,8 @@ def validate_case(case_dir):
         problems.append(f"unknown shape: {meta.get('shape')}")
     for key in LIMITS:
         value = meta.get(key)
-        if key in meta and (isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0):
+        if key in meta and (isinstance(value, bool) or not isinstance(value, (int, float))
+                            or not math.isfinite(value) or value <= 0):
             problems.append(f"{key} must be a positive number")
     prompt = (case_dir / "prompt.md").read_text().lower()
     if "hidden/" in prompt or "hidden\\" in prompt:

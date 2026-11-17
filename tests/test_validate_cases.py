@@ -90,6 +90,18 @@ class ValidateCaseTest(unittest.TestCase):
         for key in ("max_budget_usd", "max_turns", "timeout_seconds"):
             self.assertIn(f"{key} must be a positive number", problems)
 
+    def test_nan_budget_is_reported(self):
+        case = self.copy()
+        (case / "case.json").write_text(
+            '{"shape": "code", "max_budget_usd": NaN, "max_turns": 5, "timeout_seconds": 60}')
+        self.assertIn("max_budget_usd must be a positive number", validate_cases.validate_case(case))
+
+    def test_infinite_timeout_is_reported(self):
+        case = self.copy()
+        (case / "case.json").write_text(
+            '{"shape": "code", "max_budget_usd": 1, "max_turns": 5, "timeout_seconds": 1e999}')
+        self.assertIn("timeout_seconds must be a positive number", validate_cases.validate_case(case))
+
     def test_fixture_that_is_a_file_is_reported(self):
         case = self.copy()
         shutil.rmtree(case / "fixture")
