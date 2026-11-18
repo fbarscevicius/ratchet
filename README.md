@@ -21,6 +21,11 @@ The session does the task, starts the verifier, fixes each confirmed finding, ve
 
 The plugin adds nothing to a session until `/ratchet:run` is invoked.
 
+Two more skills are included. Neither is shown to improve results; see `docs/m2-results.md`.
+
+- `/ratchet:init` writes `.ratchet/charter.md`: the goal, the deliverable, and acceptance checks with a type each. To work against it, name it in the task: `/ratchet:run do the work described in .ratchet/charter.md`.
+- `/ratchet:retro` appends a lesson to `.ratchet/lessons.md` for each real failure of the work just done. The file is a record for you. `run` does not read it, because lessons from one task did not help on another in the measurement.
+
 ## What Was Measured
 
 Two long code tasks with hidden checks, 30 runs each per arm, on `haiku`. Full results are in `docs/m1-results.md`.
