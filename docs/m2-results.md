@@ -4,7 +4,7 @@
 
 The lesson gate in `docs/plans/m2.md` is not met. Lessons that `retro` wrote from a failure on one code task did not raise a plain session's pass rate on a second code task: 25 of 60 against 22 of 60 for a placebo lesson, one-sided Fisher exact p = 0.35. `run` therefore does not read the lessons file.
 
-The change that made `run` read a charter missed its regression bar and was reverted. The `run` skill and the verifier are the versions measured in M1.
+The change that makes `run` read a charter missed its first regression bar, was reverted, and was restored after a larger check with a concurrent control. The verifier is the version measured in M1.
 
 `retro` and `init` ship as skills the user invokes. Neither is shown to improve results.
 
@@ -54,9 +54,20 @@ The change added a first step (read `.ratchet/charter.md` if present), passed th
 | `code-long-bookings` | 10 of 10 | 10 of 10 |
 | `code-long-warehouse` | 8 of 10 | 10 of 10 |
 
-18 of 20, below the bar of 19. Both failures are the case size fault, missed by the verifier in two rounds. In M1 the same arm passed 29 of 30 on this case. Eight or fewer passes in ten would occur about 4 percent of the time at the M1 rate, so this may be chance, and 20 runs cannot settle it. The plan's rule was applied and the change reverted.
+18 of 20, below the bar of 19. Both failures are the case size fault, missed by the verifier in two rounds. In M1 the same arm passed 29 of 30 on this case. Eight or fewer passes in ten would occur about 4 percent of the time at the M1 rate, so this may be chance, and 20 runs cannot settle it. The plan's rule was applied and the change reverted, until the second check below.
 
-A charter can still be used with the measured skill: name it in the task, for example `/ratchet:run do the work described in .ratchet/charter.md`. The charter is then part of the material the verifier reads. This use is not measured.
+## Second Regression Check, With A Concurrent Control
+
+Rule set before the runs: charter reading ships if it passes no more than two fewer runs than the current `run`. 30 `verify` runs per version on `code-long-warehouse`, launched together, no charter present.
+
+| Version of `run` | Passes | Verifier ran | Cost per run | Seconds per run |
+|---|---|---|---|---|
+| Current (0.1.0 wording) | 29 of 30 | 30 of 30 | 0.28 | 607 |
+| With charter reading | 30 of 30 | 30 of 30 | 0.29 | 630 |
+
+The rule is met, so the first check's 8 of 10 is read as chance. Charter reading is restored in `run` and released as 0.2.1. Across both checks the charter version passed 38 of 40 on this case and 10 of 10 on the bookings case. These runs cost 17.13 USD, which takes M2 measurement to about 38 USD, above the plan's 30 USD limit; the owner approved the extra runs.
+
+What stays unmeasured: every one of these runs had no charter present. The behaviour of `run` with a charter, and whether a charter improves results, is not measured.
 
 ## Limits
 
@@ -68,8 +79,6 @@ A charter can still be used with the measured skill: name it in the task, for ex
 
 Lesson and placebo runs 15.88 USD, regression check 4.92 USD, lesson generation and skill checks under 0.20 USD. About 21 USD of the 30 USD limit.
 
-## Decisions For The Owner
+## Decisions Taken
 
-1. Merge branch `m2` as version 0.2.0: `retro` and `init` added and labelled unmeasured, `run` unchanged from 0.1.0.
-2. Charter reading in `run`: leave it out, or spend about 15 USD on 60 more regression runs to tell a real loss from chance.
-3. Lessons: keep `retro` as a record for the user, or remove it until a case can measure reuse within one project.
+The owner merged 0.2.0, kept `retro` as a record, and asked for the second regression check.

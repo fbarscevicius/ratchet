@@ -23,7 +23,7 @@ The plugin adds nothing to a session until `/ratchet:run` is invoked.
 
 Two more skills are included. Neither is shown to improve results; see `docs/m2-results.md`.
 
-- `/ratchet:init` writes `.ratchet/charter.md`: the goal, the deliverable, and acceptance checks with a type each. To work against it, name it in the task: `/ratchet:run do the work described in .ratchet/charter.md`.
+- `/ratchet:init` writes `.ratchet/charter.md`: the goal, the deliverable, and acceptance checks with a type each. When a charter exists, `/ratchet:run` reads it, gives it to the verifier, and reports on each check.
 - `/ratchet:retro` appends a lesson to `.ratchet/lessons.md` for each real failure of the work just done. The file is a record for you. `run` does not read it, because lessons from one task did not help on another in the measurement.
 
 ## What Was Measured
