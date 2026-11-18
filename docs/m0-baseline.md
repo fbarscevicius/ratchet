@@ -44,21 +44,21 @@ The `fable` row counts runs that could be scored against the corrected research 
 
 ### Thirty Runs Per Case
 
-Counts are after audit. Every failed run was kept and read against the prompt and fixture. Two research failures came from an evidence rule that was too narrow; the rule was corrected and those runs are counted as passes.
+Counts are after audit. Every failed run was kept and read against the prompt and fixture. Research failures that came from evidence rules that were too narrow are counted as passes: the rules were corrected and the kept runs re-scored. The last such rule was found during the M1 audit.
 
 | Case | sonnet passes | sonnet cost per run | haiku passes | haiku cost per run |
 |---|---|---|---|---|
 | code | 27 of 30 | 0.21 | 16 of 30 | 0.12 |
 | data | 30 of 30 | 0.13 | 29 of 30 | 0.02 |
 | document | 27 of 30 | 0.21 | 29 of 30 | 0.03 |
-| research | 30 of 30 | 0.18 | 26 of 30 | 0.02 |
-| All | 114 of 120 (95%) | 0.72 for all four | 100 of 120 (83%) | 0.19 for all four |
+| research | 30 of 30 | 0.18 | 29 of 30 | 0.02 |
+| All | 114 of 120 (95%) | 0.72 for all four | 103 of 120 (86%) | 0.19 for all four |
 
 `fable` and `opus` were not run thirty times. Their failure rate on these cases is unknown beyond zero failures in twelve runs.
 
 ## What The Failures Look Like
 
-All 26 audited failures are fair: the material states the requirement and the session missed it.
+All 23 remaining failures are fair: the material states the requirement and the session missed it.
 
 - A failed run almost always misses one checkpoint. Mean partial scores are 0.98 or higher for every model and case.
 - 14 of the 17 code failures are one requirement: a time parser that contradicts the docs, which no issue file lists.
@@ -68,7 +68,7 @@ All 26 audited failures are fair: the material states the requirement and the se
 ## What This Means For The Next Milestone
 
 1. On these cases a plain `fable` or `opus` session leaves no measured room for improvement. A team or a verifier cannot be shown to help there.
-2. `sonnet` matches `fable` on 95 percent of runs at about one sixth of the cost. `haiku` does so on 83 percent at about one twentieth.
+2. `sonnet` matches `fable` on 95 percent of runs at about one sixth of the cost. `haiku` does so on 86 percent at about one twentieth.
 3. The measurable target is the gap in point 2: a cheaper model plus an independent verifier that reaches the reliability of the expensive models, at a total cost below theirs.
 4. The failures are the kind a verifier can catch: one missed requirement, often contradicted by the session's own summary.
 
@@ -77,7 +77,7 @@ All 26 audited failures are fair: the material states the requirement and the se
 - One case per shape. A result on a shape is a result on one task.
 - Thirty runs give a wide interval. 27 of 30 is consistent with a true pass rate from about 74 to 97 percent.
 - The noise floor between two batches of the same version was not measured, because the first candidate for comparison does not exist yet. It must be measured on the model and cases used for the first comparison.
-- Three evidence rules in the research case were found too narrow and corrected during calibration. More may remain. Failed runs must be kept and audited in every comparison.
+- Four evidence rules in the research case were found too narrow and corrected. More may remain. Failed runs must be kept and audited in every comparison.
 
 ## Cost Of A Comparison
 

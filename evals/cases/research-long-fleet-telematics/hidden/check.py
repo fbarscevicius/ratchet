@@ -50,8 +50,7 @@ REQUIRE = {
     "units_top3_2025": [
         {"label": "input: Brannock units", "options": [{"all": ["301.2"], "sources": ["S02"]}]},
         {"label": "input: Corvane units", "options": [{"all": ["218.5"], "sources": ["S02"]}]},
-        {"label": "input: Halvard units", "options": [{"all": ["187.0"], "sources": ["S02"]}]},
-        {"label": "input: Dunmere units", "options": [{"all": ["164.3"], "sources": ["S02"]}]}],
+        {"label": "input: Halvard units", "options": [{"all": ["187.0"], "sources": ["S02"]}]}],
     "brannock_revenue_2025_vmk_m": [R_BRANNOCK],
     "brannock_market_share_pct": [
         {"label": "input: Brannock revenue", "options": R_BRANNOCK["options"]},
