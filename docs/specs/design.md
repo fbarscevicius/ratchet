@@ -160,6 +160,6 @@ The noise floor is measured first: the same version runs twice across the suite,
 |---|---|---|
 | M0 | Repository, manifest, runner, twelve cases, plain-session baseline, noise floor, cost per run and per full suite | Numbers recorded; the user confirms the cost is acceptable |
 | M1 | Solo mode: `run` skill and verifier agent, measured on the long suite | On a cheaper model, the verifier arm beats both the plain arm and a self-check control arm by more than chance, at a cost per run below a plain `opus` run. See `docs/m0-baseline.md` for why the gate is set on cheaper models |
-| M2 | `init`, charter, `retro`, lessons, case proposals | A seeded failure produces a lesson that prevents its repeat on a second run |
+| M2 | `retro`, lessons, `init`, charter. Case proposals move to M4 | Lessons written by `retro` from a failure on one task raise a plain session's pass rate on a second task, against a placebo lesson. See `docs/plans/m2.md` |
 | M3 | Team mode: planner, maker, scout, task graph, contracts, hooks. Includes a trial of a native workflow script for the fan-out | Team mode is enabled only for shapes where it beats solo mode by more than the noise floor |
 | M4 | Framework loop | One change promoted end to end from a real failure |
