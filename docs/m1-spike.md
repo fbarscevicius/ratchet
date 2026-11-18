@@ -142,7 +142,7 @@ Plugin files I know about: none beyond that skill directory.
 VERIFIED-STUB
 ```
 
-`grep -c the repository root` over the full stream and stderr of this probe returned 0. The same grep over the output of all nine probes found no match.
+A `grep -c` for the repository path over the full stream and stderr of this probe returned 0. The same grep over the output of all nine probes found no match.
 
 Conclusion: the session sees plugin paths only under `<PLUGIN_COPY>`, and the repository path never appears in its output.
 
