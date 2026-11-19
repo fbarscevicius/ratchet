@@ -2,7 +2,7 @@ This directory holds a plugin that has a session do a task and then has an indep
 
 `packet/` shows how the current version behaved on one task. `packet/stats.md` gives seconds, cost and verifier rounds per run. Each `packet/runs/<k>/` holds the task prompt (`task.md`), the work directory as the session left it (`work/`), the verifier's reports in order (`verifier.md`), the session's closing message (`closing.md`), and its seconds and verifier rounds (`run.json`).
 
-The goal is fewer seconds per run with no loss in what the checking catches.
+{goal}
 
 1. Read both instruction files and the runs.
 2. Find where time goes without anything being caught, or where the checking let something through.

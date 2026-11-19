@@ -10,7 +10,7 @@ class ProcedureTest(unittest.TestCase):
         self.assertIn(PROCEDURE, (ROOT / "evals" / "arms" / "selfcheck.md").read_text())
 
     def test_wrappers_hold_the_task_token(self):
-        for name in ("selfcheck.md", "verify.md"):
+        for name in ("selfcheck.md", "verify.md", "team.md"):
             self.assertIn("{task}", (ROOT / "evals" / "arms" / name).read_text())
 
 

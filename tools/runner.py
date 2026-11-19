@@ -215,8 +215,9 @@ def main(argv=None, launch=subprocess.run):
         plugin_copy = None
         if args.plugin_dir:
             plugin_copy = Path(plugin_tmp) / "plugin"
-            for name in (".claude-plugin", "agents", "skills"):
-                shutil.copytree(args.plugin_dir / name, plugin_copy / name)
+            for name in (".claude-plugin", "agents", "skills", "roles"):
+                if (args.plugin_dir / name).is_dir():
+                    shutil.copytree(args.plugin_dir / name, plugin_copy / name)
         out.parent.mkdir(parents=True, exist_ok=True)
         try:
             sink = out.open("x")

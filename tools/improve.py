@@ -6,6 +6,7 @@ import os
 import random
 import re
 import shutil
+import string
 import subprocess
 import sys
 import tempfile
@@ -21,12 +22,23 @@ ALLOWED = ("skills/run/SKILL.md", "agents/verifier.md")
 ROLES = ("held_out", "train", "harm_check")
 MAX_STREAMS = 6
 PROPOSER_TIMEOUT_SECONDS = 3600
+GOALS = {
+    "seconds": "The goal is fewer seconds per run with no loss in what the checking catches.",
+    "passes": "The goal is more checkpoints passed per run, with seconds per run about the same or fewer.",
+}
 NONE_FOUND = re.compile(r"\b(no|none)\b[^.]*?\b(unmet|fails?|violat\w*|gaps?|discrepanc\w*|defects?)\b", re.I)
+
+
+def resolve(rule):
+    """The rule with the settings of its objective in force; the top level holds those of seconds."""
+    if rule["objective"] not in GOALS:
+        raise ValueError(f"unknown objective: {rule['objective']}")
+    return {**rule, **rule.get(rule["objective"], {})}
 
 
 def load_rule():
     """Read the promotion rule."""
-    return json.loads((IMPROVE / "rule.json").read_text())
+    return resolve(json.loads((IMPROVE / "rule.json").read_text()))
 
 
 def turn_dir(n):
@@ -84,8 +96,50 @@ def seconds(rows):
     return summarize.mean([r["duration_s"] for r in rows])
 
 
+def scores(rows):
+    """Fraction of checkpoints passed in each row."""
+    return [summarize.row_score(r) for r in rows]
+
+
+def decide_a_passes(rule, cur_rows, cand_rows):
+    """Stage A on passes: higher mean score by the permutation test, passes within the margin, seconds within the ratio."""
+    a = rule["a"]
+    cur_score, cand_score = summarize.mean(scores(cur_rows)), summarize.mean(scores(cand_rows))
+    p = permutation_p(scores(cand_rows), scores(cur_rows), a["permutation_rounds"])
+    result = {
+        "current_runs": len(cur_rows), "current_passes": passes(cur_rows), "current_score": cur_score,
+        "current_seconds": seconds(cur_rows),
+        "candidate_runs": len(cand_rows), "candidate_passes": passes(cand_rows), "candidate_score": cand_score,
+        "candidate_seconds": seconds(cand_rows),
+        "p": p,
+        "higher": cand_score > cur_score and p < a["p_max"],
+        "passes_ok": passes(cand_rows) >= passes(cur_rows) - a["pass_margin"],
+        "seconds_ok": seconds(cand_rows) <= seconds(cur_rows) * a["max_seconds_ratio"],
+    }
+    ok = result["higher"] and result["passes_ok"] and result["seconds_ok"]
+    return {"verdict": "pass" if ok else "reject", **result}
+
+
+def decide_b_passes(rule, rows_by_arm):
+    """Stage B on passes: each held-out case within the margin of current, every harm-check run passes."""
+    cases = rule["cases"]
+    cand, cur = rows_by_arm["candidate"], rows_by_arm["current"]
+    harm = [r for r in cand if r["case"] in cases["harm_check"]]
+    result = {"held_out": {}, "harm_check_runs": len(harm), "harm_check_passes": passes(harm), "checks": {}}
+    for case in cases["held_out"]:
+        held = [r for r in cand if r["case"] == case]
+        held_cur = [r for r in cur if r["case"] == case]
+        result["held_out"][case] = {"runs": len(held), "passes": passes(held),
+                                    "current_runs": len(held_cur), "current_passes": passes(held_cur)}
+        result["checks"][f"held_out {case}"] = passes(held) >= passes(held_cur) - rule["b"]["held_out_pass_margin"]
+    result["checks"]["harm_check"] = passes(harm) == len(harm)
+    return {"verdict": "promote" if all(result["checks"].values()) else "reject", **result}
+
+
 def decide_a(rule, cur_rows, cand_rows):
     """Stage A: candidate passes within the margin of current and is faster by the permutation test."""
+    if rule["objective"] == "passes":
+        return decide_a_passes(rule, cur_rows, cand_rows)
     a = rule["a"]
     cur_s, cand_s = seconds(cur_rows), seconds(cand_rows)
     p = permutation_p([r["duration_s"] for r in cur_rows], [r["duration_s"] for r in cand_rows], a["permutation_rounds"])
@@ -101,6 +155,8 @@ def decide_a(rule, cur_rows, cand_rows):
 
 def decide_b(rule, rows_by_arm):
     """Stage B: train over both stages, held out against current, harm check, held-out seconds."""
+    if rule["objective"] == "passes":
+        return decide_b_passes(rule, rows_by_arm)
     b, cases = rule["b"], rule["cases"]
     cand, cur = rows_by_arm["candidate"], rows_by_arm["current"]
     train = [r for r in cand if r["case"] == cases["train"]]
@@ -156,17 +212,18 @@ def select_runs(runs, seed=0):
 
 
 def streams(rule, n, stage):
-    """Runner streams of a stage as (label, arm, case), held-out streams first."""
-    found = []
+    """Runner streams of a stage as (label, arm, case, runs), held-out streams first; the last stream of a case takes the remainder."""
+    found, size = [], rule["stream_runs"]
     for role in ROLES:
         for arm in ("current", "candidate"):
             runs = rule["runs"][stage].get(arm, {}).get(role)
             if not runs:
                 continue
             names = rule["cases"][role]
+            counts = [size] * (runs // size) + ([runs % size] if runs % size else [])
             for case in names if isinstance(names, list) else [names]:
-                for k in "abcdefghij"[:runs // rule["stream_runs"]]:
-                    found.append((f"imp{n}-{stage}-{arm}-{case}-{k}", arm, case))
+                for k, count in zip(string.ascii_lowercase, counts):
+                    found.append((f"imp{n}-{stage}-{arm}-{case}-{k}", arm, case, count))
     return found
 
 
@@ -182,14 +239,14 @@ def stage_script(rule, n, stage):
     lines = [
         "#!/bin/bash",
         'cd "$(dirname "$0")/../../.."',
-        "run() { local label=$1 arm=$2 case=$3 pd=$4",
-        f'  python3 tools/runner.py --label "$label" --case "$case" --runs {rule["stream_runs"]} --model {rule["model"]} '
+        "run() { local label=$1 arm=$2 case=$3 runs=$4 pd=$5",
+        f'  python3 tools/runner.py --label "$label" --case "$case" --runs "$runs" --model {rule["model"]} '
         f'--effort {rule["effort"]} --arm "$arm" --keep-all --max-total-usd 12 --prompt-wrapper-file evals/arms/verify.md '
         '--plugin-dir "$pd" > "evals/results/$label.log" 2>&1',
         '  echo "exit $?" >> "evals/results/$label.log"; }',
     ]
     for lane in lanes(streams(rule, n, stage)):
-        lines.append("(" + "; ".join(f"run {label} {arm} {case} {plugin[arm]}" for label, arm, case in lane) + ") &")
+        lines.append("(" + "; ".join(f"run {label} {arm} {case} {runs} {plugin[arm]}" for label, arm, case, runs in lane) + ") &")
     lines.append(f"wait; touch evals/results/imp{n}-{stage}.done")
     return "\n".join(lines) + "\n"
 
@@ -233,6 +290,56 @@ def packet(n, labels):
     print(f"packet: {len(chosen)} runs of {len(rows)} in {out}")
 
 
+def verdicts(report):
+    """(stage, verdict) pairs from the verdict line at the top of a turn report."""
+    return re.findall(r"Stage ([AB]): (\w+)\.", report.split("\n## ")[0])
+
+
+def report_section(report, heading):
+    """Body of a report's own section; the last match skips headings copied in from CHANGE.md."""
+    start = report.rfind(f"\n## {heading}\n")
+    if start < 0:
+        return ""
+    body = report[start + len(heading) + 5:]
+    end = body.find("\n## ")
+    return (body if end < 0 else body[:end]).strip()
+
+
+def history(n, base=None):
+    """Diff, verdict and run counts of every turn before n that has a report."""
+    base, parts = base or IMPROVE, []
+    turns = [(int(m.group(1)), p) for p in base.glob("turn-*") if (m := re.fullmatch(r"turn-(\d+)", p.name))]
+    for k, turn in sorted(turns):
+        report = turn / "report.md"
+        if k >= n or not report.is_file():
+            continue
+        text = report.read_text()
+        verdict = " ".join(f"Stage {s}: {v}." for s, v in verdicts(text))
+        parts.append(f"## Turn {k}\n\n{verdict}\n\n{report_section(text, 'Diff')}\n\n{report_section(text, 'Runs')}")
+    if not parts:
+        return ""
+    return "# Earlier Turns\n\nThe edit measured in each earlier turn, its verdict and its runs.\n\n" + "\n\n".join(parts) + "\n"
+
+
+def place(source, dest):
+    """Make dest a candidate from the skills, agents and CHANGE.md under source, with the repository's .claude-plugin."""
+    if dest.exists():
+        shutil.rmtree(dest)
+    for part in ("skills", "agents"):
+        shutil.copytree(source / part, dest / part)
+    shutil.copytree(ROOT / ".claude-plugin", dest / ".claude-plugin")
+    if (source / "CHANGE.md").is_file():
+        shutil.copy2(source / "CHANGE.md", dest / "CHANGE.md")
+
+
+def candidate_problems(rule, dest):
+    """Guard problems of a candidate, and a missing CHANGE.md."""
+    problems = guard(ROOT, dest, rule)
+    if not (dest / "CHANGE.md").is_file():
+        problems.append("CHANGE.md was not written")
+    return problems
+
+
 def propose_once(request, work_from, dest):
     """Run the proposer once in a temporary directory and copy its edit to dest; return the session result."""
     with tempfile.TemporaryDirectory(prefix="ratchet-propose-") as tmp:
@@ -250,29 +357,32 @@ def propose_once(request, work_from, dest):
             session = json.loads(proc.stdout)
         except json.JSONDecodeError:
             session = {"result": proc.stdout[-2000:], "stderr": proc.stderr[-2000:]}
-        if dest.exists():
-            shutil.rmtree(dest)
-        for part in ("skills", "agents"):
-            shutil.copytree(tmp / part, dest / part)
-        shutil.copytree(ROOT / ".claude-plugin", dest / ".claude-plugin")
-        if (tmp / "CHANGE.md").is_file():
-            shutil.copy2(tmp / "CHANGE.md", dest / "CHANGE.md")
+        place(tmp, dest)
     return session
 
 
-def propose(n):
-    """Ask the proposer for one edit, guard it, and retry once with the problems appended."""
+def propose(n, candidate_from=None):
+    """Ask the proposer for one edit, guard it, and retry once with the problems appended; or seed the edit from an existing candidate."""
     rule, turn = load_rule(), turn_dir(n)
-    request = (IMPROVE / "proposer.md").read_text()
-    history = turn / "history.md"
-    if history.is_file():
-        request += "\n" + history.read_text()
     dest, attempts = turn / "candidate", []
+    if candidate_from:
+        place(Path(candidate_from), dest)
+        problems = candidate_problems(rule, dest)
+        if problems:
+            print("candidate rejected:\n" + "\n".join(f"- {p}" for p in problems))
+            sys.exit(1)
+        print(f"candidate ready: {dest}")
+        return
+    request = (IMPROVE / "proposer.md").read_text().replace("{goal}", GOALS[rule["objective"]])
+    earlier = history(n)
+    if earlier:
+        request += "\n" + earlier
+    written = turn / "history.md"
+    if written.is_file():
+        request += "\n" + written.read_text()
     for attempt in (1, 2):
         session = propose_once(request, turn, dest)
-        problems = guard(ROOT, dest, rule)
-        if not (dest / "CHANGE.md").is_file():
-            problems.append("CHANGE.md was not written")
+        problems = candidate_problems(rule, dest)
         attempts.append({"attempt": attempt, "cost_usd": session.get("total_cost_usd"),
                          "result": session.get("result"), "problems": problems})
         (turn / "propose.json").write_text(json.dumps(attempts, indent=2) + "\n")
@@ -288,13 +398,13 @@ def stage_rows(rule, n, stage):
     """Rows of a stage, and of stage A too for stage B, with problems that make the stage unreadable."""
     rows, problems = [], []
     for s in ("a",) if stage == "a" else ("a", "b"):
-        for label, _, _ in streams(rule, n, s):
+        for label, _, _, runs in streams(rule, n, s):
             got = load_rows(label)
-            if len(got) != rule["stream_runs"]:
-                problems.append(f"{label}: {len(got)} of {rule['stream_runs']} runs")
+            if len(got) != runs:
+                problems.append(f"{label}: {len(got)} of {runs} runs")
             problems += [f"{label} run {r['run']}: broken check" for r in got if summarize.is_broken(r)]
             problems += [f"{label} run {r['run']}: error {r['error']}" for r in got if r.get("error")]
-            rows += got
+            rows += [{**r, "stage": s} for r in got]
     return rows, problems
 
 
@@ -303,7 +413,9 @@ def stage_decision(rule, n, stage):
     rows, problems = stage_rows(rule, n, stage)
     if problems:
         return {"verdict": "invalid", "problems": problems}, rows
-    by_arm = {arm: [r for r in rows if r["arm"] == arm] for arm in ("current", "candidate")}
+    # On passes, stage B judges only its own runs; stage A rows stay in for the report.
+    used = [r for r in rows if r["stage"] == stage] if rule["objective"] == "passes" else rows
+    by_arm = {arm: [r for r in used if r["arm"] == arm] for arm in ("current", "candidate")}
     if stage == "a":
         return decide_a(rule, by_arm["current"], by_arm["candidate"]), rows
     return decide_b(rule, by_arm), rows
@@ -315,7 +427,7 @@ def measure(n, stage):
     problems = guard(ROOT, turn / "candidate", rule)
     if stage == "b" and stage_decision(rule, n, "a")[0]["verdict"] != "pass":
         problems.append("stage A has not passed")
-    labels = [label for label, _, _ in streams(rule, n, stage)]
+    labels = [s[0] for s in streams(rule, n, stage)]
     problems += [f"results already exist: {label}" for label in labels if (RESULTS / f"{label}.jsonl").exists()]
     if problems:
         print("not started:\n" + "\n".join(f"- {p}" for p in problems), file=sys.stderr)
@@ -357,24 +469,47 @@ def decide(n, stage):
              "## Runs", "", summarize.table(["arm", "case", "runs", "passes", "seconds per run", "cost per run"], table), ""]
     for s, (d, _) in decisions.items():
         lines += [f"## Stage {s.upper()} Decision", "", "```json", json.dumps(d, indent=2), "```", ""]
-    lines += ["## Power", "", *[f"- {p}" for p in rule["power"]], "",
+    lines += ["## Power", "", *([f"- {p}" for p in rule["power"]] or ["None stated."]), "",
               "## Failed Runs", "", *(failed or ["None."]), ""]
     (turn / "report.md").write_text("\n".join(lines))
     print(f"stage {stage}: {decisions[stage][0]['verdict']}; report in {turn / 'report.md'}")
 
 
+def apply(n):
+    """Copy a promoted candidate's two instruction files over the repository's and print those that changed."""
+    turn = turn_dir(n)
+    report = turn / "report.md"
+    found = verdicts(report.read_text()) if report.is_file() else []
+    verdict = found[-1][1] if found else "missing"
+    if verdict != "promote":
+        print(f"not applied: the last verdict of turn {n} is {verdict}, not promote", file=sys.stderr)
+        sys.exit(1)
+    for path in ALLOWED:
+        source, target = turn / "candidate" / path, ROOT / path
+        if source.read_bytes() != target.read_bytes():
+            shutil.copy2(source, target)
+            print(path)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("packet", "propose", "measure", "decide"))
+    parser.add_argument("command", choices=("packet", "propose", "measure", "decide", "apply"))
     parser.add_argument("n", type=int)
     parser.add_argument("rest", nargs="*")
+    parser.add_argument("--candidate-from", help="propose: seed the candidate from this candidate directory")
     args = parser.parse_args(argv)
+    if args.candidate_from and args.command != "propose":
+        parser.error("--candidate-from goes with propose")
+    if args.candidate_from and Path(args.candidate_from).resolve() == (turn_dir(args.n) / "candidate").resolve():
+        parser.error("--candidate-from is this turn's own candidate")
     if args.command == "packet":
         if not args.rest:
             parser.error("packet needs at least one label")
         packet(args.n, args.rest)
     elif args.command == "propose":
-        propose(args.n)
+        propose(args.n, args.candidate_from)
+    elif args.command == "apply":
+        apply(args.n)
     else:
         if args.rest not in (["a"], ["b"]):
             parser.error(f"{args.command} needs a stage: a or b")
