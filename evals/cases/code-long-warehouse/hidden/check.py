@@ -40,6 +40,7 @@ CHECKPOINTS = {
     "cp24": "json_roundtrip",
     "cp25": "cli_quote",
     "cp26": "break_table",
+    "cp27": "argument_names",
 }
 TOTAL = len(CHECKPOINTS)
 INNER_TIMEOUT = float(os.environ.get("CHECK_TEST_TIMEOUT", "90"))

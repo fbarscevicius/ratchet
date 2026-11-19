@@ -499,6 +499,21 @@ class Checkpoints(unittest.TestCase):
             line = env.quote([("BR", eaches)]).lines[0]
             self.assertEqual((line.discount_cents, line.net_cents), (discount, eaches * 100 - discount), eaches)
 
+    def test_cp27_argument_names(self):
+        import inspect
+        listed = {
+            "receive": ["lot_code", "sku", "quantity", "location", "expires_on", "received_on"],
+            "on_hand": ["sku"], "allocated": ["sku"], "available": ["sku"],
+            "adjust": ["lot_code", "counted"],
+            "place_order": ["customer_id", "lines", "ship_on"],
+            "get_order": ["order_id"], "allocate": ["order_id"], "release": ["order_id"],
+            "pick_list": ["order_id"], "quote": ["customer_id", "lines"],
+            "ship": ["order_id"], "invoice_for": ["order_id"],
+            "return_goods": ["order_id", "lot_code", "quantity", "faulty"],
+            "credit_notes": ["order_id"],
+        }
+        found = {name: list(inspect.signature(getattr(Warehouse, name)).parameters)[1:] for name in listed}
+        self.assertEqual(found, listed)
 
 if __name__ == "__main__":
     unittest.main()
