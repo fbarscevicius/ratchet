@@ -366,7 +366,10 @@ def propose(n, candidate_from=None):
     rule, turn = load_rule(), turn_dir(n)
     dest, attempts = turn / "candidate", []
     if candidate_from:
-        place(Path(candidate_from), dest)
+        # The seed may predate files added since, so only its two instruction files are taken.
+        place(ROOT, dest)
+        for path in ALLOWED + ("CHANGE.md",):
+            shutil.copy2(Path(candidate_from) / path, dest / path)
         problems = candidate_problems(rule, dest)
         if problems:
             print("candidate rejected:\n" + "\n".join(f"- {p}" for p in problems))

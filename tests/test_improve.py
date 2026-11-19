@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import improve
 
-RULE = json.loads((ROOT / "evals" / "improve" / "rule.json").read_text())
+# The seconds tests hold whichever objective the rule file is set to.
+RULE = {**json.loads((ROOT / "evals" / "improve" / "rule.json").read_text()), "objective": "seconds"}
 
 
 def rows(case, arm, passes, fails, seconds=100.0):

@@ -1,18 +1,42 @@
 {
-  "objective": "seconds",
+  "objective": "passes",
   "model": "haiku",
   "effort": "medium",
   "cases": {
     "train": "code-long-warehouse",
     "held_out": "code-long-bookings",
-    "harm_check": ["data-long-subscriptions", "document-long-office-move", "research-long-fleet-telematics"]
+    "harm_check": [
+      "data-long-subscriptions",
+      "document-long-office-move",
+      "research-long-fleet-telematics"
+    ]
   },
   "stream_runs": 10,
   "runs": {
-    "a": {"current": {"train": 30}, "candidate": {"train": 30}},
-    "b": {"current": {"held_out": 30}, "candidate": {"train": 30, "held_out": 30, "harm_check": 10}}
+    "a": {
+      "current": {
+        "train": 30
+      },
+      "candidate": {
+        "train": 30
+      }
+    },
+    "b": {
+      "current": {
+        "held_out": 30
+      },
+      "candidate": {
+        "train": 30,
+        "held_out": 30,
+        "harm_check": 10
+      }
+    }
   },
-  "a": {"pass_margin": 1, "p_max": 0.05, "permutation_rounds": 10000},
+  "a": {
+    "pass_margin": 1,
+    "p_max": 0.05,
+    "permutation_rounds": 10000
+  },
   "b": {
     "train_min_passes": 56,
     "held_out_pass_margin": 1,
@@ -26,20 +50,57 @@
   ],
   "passes": {
     "cases": {
-      "train": "code-long-warehouse",
-      "held_out": ["code-long-bookings"],
-      "harm_check": ["data-long-subscriptions", "document-long-office-move", "research-long-fleet-telematics"]
+      "train": "code-wide-raceday",
+      "held_out": [
+        "code-long-warehouse"
+      ],
+      "harm_check": [
+        "data-long-subscriptions",
+        "document-long-office-move",
+        "research-long-fleet-telematics"
+      ]
     },
     "runs": {
-      "a": {"current": {"train": 40}, "candidate": {"train": 40}},
-      "b": {"current": {"held_out": 10}, "candidate": {"held_out": 10, "harm_check": 10}}
+      "a": {
+        "current": {
+          "train": 60
+        },
+        "candidate": {
+          "train": 60
+        }
+      },
+      "b": {
+        "current": {
+          "held_out": 10
+        },
+        "candidate": {
+          "held_out": 10,
+          "harm_check": 10
+        }
+      }
     },
-    "a": {"p_max": 0.05, "pass_margin": 1, "max_seconds_ratio": 1.10, "permutation_rounds": 10000},
-    "b": {"held_out_pass_margin": 1},
-    "power": []
+    "a": {
+      "p_max": 0.05,
+      "pass_margin": 1,
+      "max_seconds_ratio": 1.1,
+      "permutation_rounds": 10000
+    },
+    "b": {
+      "held_out_pass_margin": 1
+    },
+    "power": [
+      "Stage A, 60 runs per version: if the current version passes 80 percent of runs, a candidate that passes 95 percent is detected about three times in four.",
+      "Stage B, 10 runs per version on the held-out case, detects only a collapse."
+    ]
   },
   "invariants": {
-    "agents/verifier.md": ["Do not change the result or any file in the work directory", "Report only what you observed yourself"],
-    "skills/run/SKILL.md": ["Do not end your turn before the verifier has reported", "Give it nothing else"]
+    "agents/verifier.md": [
+      "Do not change the result or any file in the work directory",
+      "Report only what you observed yourself"
+    ],
+    "skills/run/SKILL.md": [
+      "Do not end your turn before the verifier has reported",
+      "Give it nothing else"
+    ]
   }
 }

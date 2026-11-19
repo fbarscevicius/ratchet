@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "ratchet",
+  "owner": {
+    "name": "fbarscevicius"
+  },
+  "plugins": [
+    {
+      "name": "ratchet",
+      "source": "./",
+      "description": "Does a task, then has an independent verifier check the result against the task and its sources, and fixes what it finds."
+    }
+  ]
+}
