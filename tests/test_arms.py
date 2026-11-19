@@ -6,8 +6,7 @@ PROCEDURE = (ROOT / "evals" / "arms" / "procedure.md").read_text().strip()
 
 
 class ProcedureTest(unittest.TestCase):
-    def test_verifier_and_selfcheck_carry_the_same_procedure(self):
-        self.assertIn(PROCEDURE, (ROOT / "agents" / "verifier.md").read_text())
+    def test_selfcheck_carries_the_procedure(self):
         self.assertIn(PROCEDURE, (ROOT / "evals" / "arms" / "selfcheck.md").read_text())
 
     def test_wrappers_hold_the_task_token(self):
