@@ -1,0 +1,1 @@
+This is the timer for the second verifier round finishing again. I already reported that round's result, so there's nothing new to act on. The one open item is still the unexplained change to `depot/service.py`, and it needs your confirmation before I touch it.

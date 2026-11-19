@@ -2,6 +2,7 @@
 import argparse
 import difflib
 import json
+import os
 import random
 import re
 import shutil
@@ -263,6 +264,9 @@ def propose(n):
     """Ask the proposer for one edit, guard it, and retry once with the problems appended."""
     rule, turn = load_rule(), turn_dir(n)
     request = (IMPROVE / "proposer.md").read_text()
+    history = turn / "history.md"
+    if history.is_file():
+        request += "\n" + history.read_text()
     dest, attempts = turn / "candidate", []
     for attempt in (1, 2):
         session = propose_once(request, turn, dest)
@@ -344,7 +348,7 @@ def decide(n, stage):
     for arm, case in sorted({(r["arm"], r["case"]) for r in rows}):
         st = summarize.stats([r for r in rows if (r["arm"], r["case"]) == (arm, case)])
         table.append([arm, case, st["runs"], st["passes"], summarize.fmt(st["duration_s"], 0), summarize.fmt(st["cost_usd"])])
-    failed = [f"- {r['kept']}" if r.get("kept") else f"- {r['arm']} {r['case']} run {r['run']}, not kept"
+    failed = [f"- {os.path.relpath(r['kept'], ROOT)}" if r.get("kept") else f"- {r['arm']} {r['case']} run {r['run']}, not kept"
               for r in rows if not r["passed"]]
     lines = [f"# Turn {n}", "",
              " ".join(f"Stage {s.upper()}: {d['verdict']}." for s, (d, _) in decisions.items()), "",

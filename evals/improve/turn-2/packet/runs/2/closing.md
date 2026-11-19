@@ -1,0 +1,1 @@
+Nothing is left to act on: the work directory is not a git repo, so there is no PR to maintain, and both verifier rounds and the 27 tests are done. I've stopped the autonomous loop. The open question is still the CLI `quote` for case-only goods, which needs your decision.

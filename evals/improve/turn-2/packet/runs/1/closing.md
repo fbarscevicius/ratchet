@@ -1,0 +1,1 @@
+Nothing is in progress: the `depot/` task is finished and no PR exists, so I've stopped the autonomous loop. The one open question is whether a `quote` should refuse a repeated sku; that's yours to decide.
