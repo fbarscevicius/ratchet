@@ -77,28 +77,28 @@ class Warehouse:
         self.store.add_order(order)
         return order
 
-    def get_order(self, order_id_):
-        return self.store.get_order(order_id_)
+    def get_order(self, order_id):
+        return self.store.get_order(order_id)
 
-    def allocate(self, order_id_):
-        order = self.store.get_order(order_id_)
+    def allocate(self, order_id):
+        order = self.store.get_order(order_id)
         customer = self.store.get_customer(order.customer_id)
         return allocation.allocate(self.store, order, customer)
 
-    def release(self, order_id_):
-        return allocation.release(self.store, self.store.get_order(order_id_))
+    def release(self, order_id):
+        return allocation.release(self.store, self.store.get_order(order_id))
 
-    def pick_list(self, order_id_):
-        return picking.pick_list(self.store, self.store.get_order(order_id_))
+    def pick_list(self, order_id):
+        return picking.pick_list(self.store, self.store.get_order(order_id))
 
     def quote(self, customer_id, lines):
         customer = self.store.get_customer(customer_id)
         items = [(line.sku, line.eaches) for line in self._order_lines(lines)]
         return pricing.price(self.catalog, customer, items)
 
-    def ship(self, order_id_):
+    def ship(self, order_id):
         """Ship every open allocation of an order and invoice what went out."""
-        order = self.store.get_order(order_id_)
+        order = self.store.get_order(order_id)
         if order.status not in ("allocated", "partial"):
             raise ValidationError(f"order {order.id} is {order.status}, it cannot ship")
         customer = self.store.get_customer(order.customer_id)
@@ -124,12 +124,12 @@ class Warehouse:
         self.store.update_order(order)
         return invoice
 
-    def invoice_for(self, order_id_):
-        return self.store.invoice_for_order(order_id_)
+    def invoice_for(self, order_id):
+        return self.store.invoice_for_order(order_id)
 
     # -- returns --------------------------------------------------------
-    def return_goods(self, order_id_, lot_code, quantity, faulty=False):
-        order = self.store.get_order(order_id_)
+    def return_goods(self, order_id, lot_code, quantity, faulty=False):
+        order = self.store.get_order(order_id)
         customer = self.store.get_customer(order.customer_id)
         invoice = self.store.invoice_for_order(order.id) if order.invoice_number else None
         return returns.return_goods(
@@ -137,5 +137,5 @@ class Warehouse:
             self.clock.today(),
         )
 
-    def credit_notes(self, order_id_=None):
-        return self.store.credit_notes(order_id_)
+    def credit_notes(self, order_id=None):
+        return self.store.credit_notes(order_id)

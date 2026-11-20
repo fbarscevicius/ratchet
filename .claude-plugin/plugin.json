@@ -1,7 +1,7 @@
 {
   "name": "ratchet",
   "displayName": "Ratchet",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Does a task, then has an independent verifier check the result against the task and its sources, and fixes what it finds.",
   "author": {
     "name": "fbarscevicius"

@@ -12,6 +12,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PROJECTS = Path.home() / ".claude" / "projects"
 CHECK_TIMEOUT_SECONDS = 120
 DETAIL_CHARS = 500
 # Runs check.py as __main__ with argv [check.py, work]; an uncaught exception exits 3, SystemExit keeps its code.
@@ -77,6 +78,23 @@ def run_check(check, work):
     return "broken", proc.stdout, f"rc={proc.returncode}: {stderr}" if stderr else f"rc={proc.returncode}"
 
 
+def copy_transcript(work, session_id, dest):
+    """Copy the session's transcript and its subagent files from the project directory to dest; return dest, or None if absent."""
+    project = PROJECTS / re.sub(r"[^A-Za-z0-9]", "-", str(Path(work).resolve()))
+    main = project / f"{session_id}.jsonl"
+    if not session_id or not main.is_file():
+        return None
+    if dest.is_symlink() or dest.is_file():
+        dest.unlink()
+    elif dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir()
+    shutil.copy2(main, dest)
+    if (project / session_id).is_dir():
+        shutil.copytree(project / session_id, dest / session_id)
+    return str(dest)
+
+
 def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=subprocess.run,
              keep_dir=None, keep_all=False, wrapper=None):
     """Run one session on a fresh fixture copy, then the hidden check; keep the work dir in keep_dir on failure, or always with keep_all."""
@@ -111,7 +129,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
             check_output = detail
         else:
             check_output = "check_timeout" if detail == "timeout" else f"check_error: {detail}"
-        kept = None
+        kept = transcript = None
         if keep_dir is not None and (keep_all or not passed):
             dest = Path(keep_dir) / f"{case['name']}-run{run_index}"
             try:
@@ -125,6 +143,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
                     (dest / "_session_result.txt").write_text(session["result"])
                 (dest / "_check_output.txt").write_text(check_stdout)
                 kept = str(dest)
+                transcript = copy_transcript(work, session.get("session_id"), dest / "_transcript")
             except Exception as exc:
                 note = f"keep_failed: {exc}"[:DETAIL_CHARS]
                 error = f"{error}; {note}" if error else note
@@ -135,6 +154,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
         "shape": case["shape"],
         "arm": arm,
         "model": model,
+        "effort": effort,
         "run": run_index,
         "passed": passed,
         "score": score,
@@ -144,6 +164,8 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
         "error": error,
         "check_output": check_output,
         "kept": kept,
+        "session_id": session.get("session_id"),
+        "transcript": transcript,
         "subagents": dict(by_type) if isinstance(by_type, dict) else {},
     }
 
@@ -193,8 +215,9 @@ def main(argv=None, launch=subprocess.run):
         plugin_copy = None
         if args.plugin_dir:
             plugin_copy = Path(plugin_tmp) / "plugin"
-            for name in (".claude-plugin", "agents", "skills"):
-                shutil.copytree(args.plugin_dir / name, plugin_copy / name)
+            for name in (".claude-plugin", "agents", "skills", "roles"):
+                if (args.plugin_dir / name).is_dir():
+                    shutil.copytree(args.plugin_dir / name, plugin_copy / name)
         out.parent.mkdir(parents=True, exist_ok=True)
         try:
             sink = out.open("x")

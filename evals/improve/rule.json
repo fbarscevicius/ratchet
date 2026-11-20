@@ -1,0 +1,106 @@
+{
+  "objective": "passes",
+  "model": "haiku",
+  "effort": "medium",
+  "cases": {
+    "train": "code-long-warehouse",
+    "held_out": "code-long-bookings",
+    "harm_check": [
+      "data-long-subscriptions",
+      "document-long-office-move",
+      "research-long-fleet-telematics"
+    ]
+  },
+  "stream_runs": 10,
+  "runs": {
+    "a": {
+      "current": {
+        "train": 30
+      },
+      "candidate": {
+        "train": 30
+      }
+    },
+    "b": {
+      "current": {
+        "held_out": 30
+      },
+      "candidate": {
+        "train": 30,
+        "held_out": 30,
+        "harm_check": 10
+      }
+    }
+  },
+  "a": {
+    "pass_margin": 1,
+    "p_max": 0.05,
+    "permutation_rounds": 10000
+  },
+  "b": {
+    "train_min_passes": 56,
+    "held_out_pass_margin": 1,
+    "held_out_min_passes": 28,
+    "harm_check_min_passes": 30,
+    "held_out_max_seconds_ratio": 1.05
+  },
+  "power": [
+    "With standard deviations near 110 s, stage A detects a saving of 15 percent about nine times in ten.",
+    "A candidate whose true pass rate on the train case fell from 96 to 90 percent still clears \"at least 56 of 60\" about one time in four."
+  ],
+  "passes": {
+    "cases": {
+      "train": "code-long-warehouse",
+      "held_out": [
+        "code-wide-raceday"
+      ],
+      "harm_check": [
+        "data-long-subscriptions",
+        "document-long-office-move",
+        "research-long-fleet-telematics"
+      ]
+    },
+    "runs": {
+      "a": {
+        "current": {
+          "train": 40
+        },
+        "candidate": {
+          "train": 40
+        }
+      },
+      "b": {
+        "current": {
+          "held_out": 10
+        },
+        "candidate": {
+          "held_out": 10,
+          "harm_check": 10
+        }
+      }
+    },
+    "a": {
+      "p_max": 0.05,
+      "pass_margin": 1,
+      "max_seconds_ratio": 1.1,
+      "permutation_rounds": 10000
+    },
+    "b": {
+      "held_out_pass_margin": 1
+    },
+    "power": [
+      "Stage A, 40 runs per version: if the current version passes 71 percent of runs, a candidate that passes 90 percent is detected about seven times in ten.",
+      "Stage B, 10 runs per version on the held-out case, detects only a collapse."
+    ]
+  },
+  "invariants": {
+    "agents/verifier.md": [
+      "Do not change the result or any file in the work directory",
+      "Report only what you observed yourself"
+    ],
+    "skills/run/SKILL.md": [
+      "Do not end your turn before the verifier has reported",
+      "Give it nothing else"
+    ]
+  }
+}

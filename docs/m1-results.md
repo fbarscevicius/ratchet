@@ -1,5 +1,7 @@
 # M1 Results
 
+Note: the warehouse case was later found to score no argument names, and its reference solution carried a wrong name. Counts for that case in this report are under the old check. The re-score under the fixed check is in `docs/m4-results.md`.
+
 ## Outcome
 
 The gate in `docs/plans/m1.md` passes. On `haiku`, a verifier in a fresh context passes 59 of 60 runs on the two code cases. The same checking procedure run by the session on its own work passes 47 of 60, and a plain session passes 35 of 60.

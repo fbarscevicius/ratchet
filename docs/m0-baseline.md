@@ -1,5 +1,7 @@
 # M0 Baseline
 
+Note: the warehouse case was later found to score no argument names, and its reference solution carried a wrong name. Counts for that case in this report are under the old check. The re-score under the fixed check is in `docs/m4-results.md`.
+
 ## Setup
 
 - Sessions run headless through `tools/runner.py`, one fresh copy of the case fixture per run, scored by a hidden check.

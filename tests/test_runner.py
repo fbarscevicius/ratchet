@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -180,6 +181,31 @@ class KeepDirTest(unittest.TestCase):
                     self.assertIsNone(row["kept"])
                     self.assertTrue(row["error"].startswith(prefix), row["error"])
                     self.assertEqual(row["cost_usd"], cost)
+
+    def test_kept_run_copies_the_session_transcript(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(runner, "PROJECTS", Path(tmp) / "projects"):
+            def launch(cmd, cwd, **kwargs):
+                project = runner.PROJECTS / re.sub(r"[^A-Za-z0-9]", "-", str(Path(cwd).resolve()))
+                (project / "s1" / "subagents").mkdir(parents=True)
+                (project / "s1.jsonl").write_text("main\n")
+                (project / "s1" / "subagents" / "agent-x.jsonl").write_text("sub\n")
+                return subprocess.CompletedProcess(cmd, 0, stdout=session_json(session_id="s1"), stderr="")
+
+            row = self.keep_with(launch, Path(tmp) / "artifacts")
+            transcript = Path(row["kept"]) / "_transcript"
+            self.assertEqual((row["session_id"], row["effort"], row["transcript"]), ("s1", "medium", str(transcript)))
+            self.assertEqual((transcript / "s1.jsonl").read_text(), "main\n")
+            self.assertEqual((transcript / "s1" / "subagents" / "agent-x.jsonl").read_text(), "sub\n")
+
+    def test_kept_run_without_transcript_records_null(self):
+        def launch(cmd, cwd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(session_id="s2"), stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(runner, "PROJECTS", Path(tmp) / "projects"):
+            row = self.keep_with(launch, Path(tmp) / "artifacts")
+        self.assertIsNotNone(row["kept"])
+        self.assertIsNone(row["transcript"])
+        self.assertIsNone(row["error"])
 
     def test_kept_output_files_do_not_write_through_links(self):
         with tempfile.TemporaryDirectory() as tmp:
