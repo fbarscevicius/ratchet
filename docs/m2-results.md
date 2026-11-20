@@ -1,5 +1,7 @@
 # M2 Results
 
+Note: the warehouse case was later found to score no argument names, and its reference solution carried a wrong name. Counts for that case in this report are under the old check. The re-score under the fixed check is in `docs/m4-results.md`.
+
 ## Outcome
 
 The lesson gate in `docs/plans/m2.md` is not met. Lessons that `retro` wrote from a failure on one code task did not raise a plain session's pass rate on a second code task: 25 of 60 against 22 of 60 for a placebo lesson, one-sided Fisher exact p = 0.35. `run` therefore does not read the lessons file.

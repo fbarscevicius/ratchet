@@ -206,6 +206,11 @@ class StreamsTest(unittest.TestCase):
                           ("imp3-b-current-h2-a", 10), ("imp3-b-current-h2-b", 5),
                           ("imp3-b-candidate-x-a", 10)])
 
+    def test_stage_a_starts_both_arms_together(self):
+        rule = improve.resolve({**RULE, "objective": "passes"})
+        lanes = improve.lanes(improve.streams(rule, 3, "a"))
+        self.assertEqual(sorted(lane[0][1] for lane in lanes), ["candidate"] * 3 + ["current"] * 3)
+
     def test_stage_b_fits_six_lanes_with_both_held_out_arms_first(self):
         labels = [s[0] for s in improve.streams(RULE, 2, "b")]
         self.assertEqual(len(labels), 12)

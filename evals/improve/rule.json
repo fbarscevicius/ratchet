@@ -50,9 +50,9 @@
   ],
   "passes": {
     "cases": {
-      "train": "code-wide-raceday",
+      "train": "code-long-warehouse",
       "held_out": [
-        "code-long-warehouse"
+        "code-wide-raceday"
       ],
       "harm_check": [
         "data-long-subscriptions",
@@ -63,10 +63,10 @@
     "runs": {
       "a": {
         "current": {
-          "train": 60
+          "train": 40
         },
         "candidate": {
-          "train": 60
+          "train": 40
         }
       },
       "b": {
@@ -89,7 +89,7 @@
       "held_out_pass_margin": 1
     },
     "power": [
-      "Stage A, 60 runs per version: if the current version passes 80 percent of runs, a candidate that passes 95 percent is detected about three times in four.",
+      "Stage A, 40 runs per version: if the current version passes 71 percent of runs, a candidate that passes 90 percent is detected about seven times in ten.",
       "Stage B, 10 runs per version on the held-out case, detects only a collapse."
     ]
   },

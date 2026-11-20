@@ -1,5 +1,7 @@
 # M3 Results: The Improvement Loop
 
+Note: the warehouse case was later found to score no argument names, and its reference solution carried a wrong name. Counts for that case in this report are under the old check. The re-score under the fixed check is in `docs/m4-results.md`.
+
 ## Outcome
 
 The loop works end to end and ran two real turns. Both proposed edits were rejected at stage A by the rule fixed in advance: neither made a run faster by a margin the test could tell from noise. The plugin files are unchanged.

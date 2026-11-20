@@ -212,18 +212,20 @@ def select_runs(runs, seed=0):
 
 
 def streams(rule, n, stage):
-    """Runner streams of a stage as (label, arm, case, runs), held-out streams first; the last stream of a case takes the remainder."""
+    """Runner streams of a stage as (label, arm, case, runs), held-out streams first; the last stream of a case takes the remainder.
+
+    The two arms alternate, so the lanes start both at the same time.
+    """
     found, size = [], rule["stream_runs"]
     for role in ROLES:
+        counts = {}
         for arm in ("current", "candidate"):
-            runs = rule["runs"][stage].get(arm, {}).get(role)
-            if not runs:
-                continue
-            names = rule["cases"][role]
-            counts = [size] * (runs // size) + ([runs % size] if runs % size else [])
-            for case in names if isinstance(names, list) else [names]:
-                for k, count in zip(string.ascii_lowercase, counts):
-                    found.append((f"imp{n}-{stage}-{arm}-{case}-{k}", arm, case, count))
+            runs = rule["runs"][stage].get(arm, {}).get(role, 0)
+            counts[arm] = [size] * (runs // size) + ([runs % size] if runs % size else [])
+        names = rule["cases"][role]
+        for case in names if isinstance(names, list) else [names]:
+            for i, k in enumerate(string.ascii_lowercase[:max(map(len, counts.values()))]):
+                found += [(f"imp{n}-{stage}-{arm}-{case}-{k}", arm, case, c[i]) for arm, c in counts.items() if i < len(c)]
     return found
 
 
