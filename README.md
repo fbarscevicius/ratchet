@@ -65,7 +65,7 @@ One code task with six independent parts:
 - A run takes two to three times as long as a plain session.
 - The verifier checks the result against the material it is given. It cannot check a requirement that is written nowhere.
 - The role contracts are untested against makers that have no contract.
-- Keeping verifier findings as saved checks between tasks is untested. Both cases written for that test were too easy to show a difference (`docs/m5-results.md`).
+- Keeping verifier findings as saved checks between tasks is untested. All three cases written for that test were too easy to show a difference (`docs/m5-results.md`).
 - The design's planner and scout agents, task file, per-task verification, hooks and run log are not built. No measured failure calls for them.
 
 ## Improving The Plugin

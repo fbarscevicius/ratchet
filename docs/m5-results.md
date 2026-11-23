@@ -2,7 +2,7 @@
 
 ## Outcome
 
-- The test of saved checks did not run. Both sequence cases were too easy to show a difference, and the plan stops the milestone at that point.
+- The test of saved checks did not run. Three sequence cases, the third built to be harder, were all too easy to show a difference, and the plan stops the milestone at that point.
 - The plugin's instruction files are unchanged since v0.2.1. The candidate edit stays in `evals/improve/turn-5/candidate/`, unmeasured.
 - The eval runner can now run a case that is a sequence of tasks in one work directory.
 - A task split into three small releases is easy for `haiku`: a plain session passed every checkpoint of every release in 10 of 10 sequences.
@@ -58,16 +58,30 @@ The one case with room is `code-long-warehouse`, where the current plugin passes
 
 The measurement also cannot say anything about saved checks either way. No candidate sequence was run.
 
-## What A Next Attempt Needs
+## Retry With A Harder Case
 
-- A sequence case whose releases are each the size of the warehouse task, with long listings that grow in every release. The room has to come from faults that appear in releases 2 and 3, since `score` ignores the first.
-- A calibration of 10 sequences before the full 30. Both cases here were visibly at ceiling after the first stream.
-- The same blind authorship. A harder spec written with knowledge of the edit raises the risk that the case is built for it, so the attribution arm and the held-out case stay.
+Run with the owner's go-ahead, under a rule added to `docs/plans/m5.md` before launch. A third author, who had seen neither the edit nor the plan, wrote `code-seq-exams`: three releases of about the size of the warehouse task, listings of 15 to 41 entries that grow in every release, 39 checkpoints at step 3, and ten latent faults. Four fall due at release 1. Three each fall due at releases 2 and 3, in code that only the newly arrived documents cover: an argument name in a long listing, a value in a long table, a boundary stated in one sentence. The spec for this case was written with knowledge of the edit.
+
+The rule: 10 sequences with the current plugin first, and with 0 or 10 of them at `score` 1.0 the retry stops.
+
+| Arm | Sequences | `score` 1.0 | All three steps passed | Seconds per sequence | Cost per sequence |
+|---|---|---|---|---|---|
+| `/ratchet:run` | 10 | 10 | 10 | 2,139 | 1.73 USD |
+
+Every sequence scored 39 of 39. The retry stopped here. Verifier rounds: two in 9 of 10 first steps, one in 9 of 10 second steps, two in 9 of 10 third steps.
+
+## What This Says
+
+- Across three cases and 70 sequences, the current plugin left no fault in place after any release. Saved checks are meant to catch what a later run would miss, and on these cases later runs miss nothing.
+- The harder case cost the plugin six times as much as the easier ones and it still ended clean. The verifier found the late faults each time the documents that covered them arrived.
+- The warehouse case stays the only one with room, and its room did not carry over to a sequence built to the same recipe. The reason is not known. The warehouse task may be hard for a cause other than the two faults it is failed on.
+- Saved checks remain untested. No candidate sequence was run, so there is no evidence for or against them. On `haiku` with these cases there is no failure for them to remove.
 
 ## Limits
 
-- Two cases, one model. On a weaker model, or with larger releases, the same cases might leave room.
-- The cases were calibrated on 35 sequences each. The upper end of a 95 percent interval for a failure rate seen 0 times in 30 is about 10 percent.
+- Three cases, one model. On a weaker model, or with larger releases, the same cases might leave room.
+- The first two cases were calibrated on 35 sequences each. The upper end of a 95 percent interval for a failure rate seen 0 times in 30 is about 10 percent. The third case had 10 sequences, where the same bound is about 26 percent, so its true share of clean sequences could still lie in the band's upper part. The rule stopped it all the same.
+- No plain session was run on the third case.
 
 ## Spend
 
@@ -75,6 +89,7 @@ The measurement also cannot say anything about saved checks either way. No candi
 |---|---|---|
 | Library calibration, 35 sequences | 105 | 6.91 |
 | Clinic calibration, 35 sequences | 105 | 8.41 |
-| Total | 210 | 15.32 |
+| Exams calibration, 10 sequences | 30 | 17.30 |
+| Total | 240 | 32.62 |
 
 The runs used the Claude Code login. The limit was 1,500 sessions.
