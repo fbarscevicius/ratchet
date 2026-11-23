@@ -243,7 +243,7 @@ def stage_script(rule, n, stage):
         'cd "$(dirname "$0")/../../.."',
         "run() { local label=$1 arm=$2 case=$3 runs=$4 pd=$5",
         f'  python3 tools/runner.py --label "$label" --case "$case" --runs "$runs" --model {rule["model"]} '
-        f'--effort {rule["effort"]} --arm "$arm" --keep-all --max-total-usd 12 --prompt-wrapper-file evals/arms/verify.md '
+        f'--effort {rule["effort"]} --arm "$arm" --keep-all --max-total-usd {rule.get("stream_max_usd", 12)} --prompt-wrapper-file evals/arms/verify.md '
         '--plugin-dir "$pd" > "evals/results/$label.log" 2>&1',
         '  echo "exit $?" >> "evals/results/$label.log"; }',
     ]
