@@ -361,6 +361,145 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual(runner.charge({"cost_usd": 0.2}, case), 0.2)
 
 
+SEQUENCE_CHECK = """import sys
+from pathlib import Path
+work = Path(sys.argv[1])
+step = sys.argv[sys.argv.index("--step") + 1]
+(work.parent / f"checked-{step}").write_text("")
+fails = [n for n in "abcd" if not (work / n).exists()]
+for n in fails:
+    print(f"FAIL {n}: missing")
+print(f"SCORE {4 - len(fails)}/4")
+sys.exit(1 if fails else 0)
+"""
+
+
+def make_sequence_case(root):
+    """A two-step case: steps/2 brings notes.txt; the check scores files a to d at each step."""
+    case_dir = root / "seq"
+    shutil.copytree(CANARY, case_dir)
+    (case_dir / "prompt.md").unlink()
+    meta = json.loads((case_dir / "case.json").read_text())
+    (case_dir / "case.json").write_text(json.dumps({**meta, "prompts": ["prompt-1.md", "prompt-2.md"]}))
+    (case_dir / "prompt-1.md").write_text("step one")
+    (case_dir / "prompt-2.md").write_text("step two")
+    (case_dir / "steps" / "2").mkdir(parents=True)
+    (case_dir / "steps" / "2" / "notes.txt").write_text("release 2")
+    (case_dir / "hidden" / "check.py").write_text(SEQUENCE_CHECK)
+    return case_dir
+
+
+class SequenceTest(unittest.TestCase):
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        self.tmp = tmp
+        self.case = runner.load_case(make_sequence_case(tmp))
+        self.seen = []
+
+    def launch(self, cmd, cwd, **kwargs):
+        """Step one writes a and b; step two removes a and writes c. Costs 0.1 and 0.2."""
+        work = Path(cwd)
+        prompt = cmd[2]
+        self.seen.append((prompt, sorted(p.name for p in work.iterdir()),
+                          sorted(p.name for p in work.parent.iterdir() if p.name.startswith("checked-"))))
+        if prompt == "step one":
+            for n in "ab":
+                (work / n).write_text("")
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(
+                total_cost_usd=0.1, session_id="s1", subagent_stats={"by_type": {"v": 1, "w": 2}}), stderr="")
+        (work / "a").unlink(missing_ok=True)
+        (work / "c").write_text("")
+        return subprocess.CompletedProcess(cmd, 0, stdout=session_json(
+            total_cost_usd=0.2, session_id="s2", subagent_stats={"by_type": {"v": 3}}), stderr="")
+
+    def run_seq(self, launch=None, **kwargs):
+        return runner.run_once(self.case, 0, "plain", "fable", "medium", None, ISOLATION,
+                               launch=launch or self.launch, **kwargs)
+
+    def test_steps_run_in_order_in_one_work_dir_with_overlays_and_step_checks(self):
+        self.run_seq()
+        self.assertEqual(self.seen, [
+            ("step one", ["README.md"], []),
+            ("step two", ["README.md", "a", "b", "notes.txt"], ["checked-1"]),
+        ])
+
+    def test_row_sums_steps_and_scores_new_failures(self):
+        row = self.run_seq()
+        self.assertFalse(row["passed"])
+        self.assertAlmostEqual(row["cost_usd"], 0.3)
+        self.assertEqual(row["subagents"], {"v": 4, "w": 2})
+        self.assertEqual(row["session_id"], "s2")
+        self.assertEqual(row["final_score"], 0.5)
+        # Failing after step 2: a and d; only a was passing after step 1.
+        self.assertEqual(row["score"], 0.75)
+        self.assertIn("FAIL a", row["check_output"])
+        self.assertEqual([s["failed"] for s in row["steps"]], [["c", "d"], ["a", "d"]])
+        self.assertEqual([s["score"] for s in row["steps"]], [0.5, 0.5])
+        self.assertEqual([s["session_id"] for s in row["steps"]], ["s1", "s2"])
+        self.assertEqual([s["cost_usd"] for s in row["steps"]], [0.1, 0.2])
+        self.assertEqual(set(row["steps"][0]),
+                         {"passed", "score", "failed", "cost_usd", "duration_s", "subagents", "session_id", "error"})
+
+    def test_error_in_a_step_is_recorded_and_later_steps_run(self):
+        def launch(cmd, cwd, **kwargs):
+            if cmd[2] == "step one":
+                raise subprocess.TimeoutExpired(cmd, 1)
+            return self.launch(cmd, cwd)
+
+        row = self.run_seq(launch)
+        self.assertEqual([s["error"] for s in row["steps"]], ["timeout", None])
+        self.assertIn("timeout", row["error"])
+        self.assertEqual(row["session_id"], "s2")
+        self.assertAlmostEqual(row["cost_usd"], 0.2)
+
+    def test_wipe_deletes_the_path_before_later_steps_only(self):
+        def launch(cmd, cwd, **kwargs):
+            checks = Path(cwd) / ".ratchet" / "checks"
+            self.seen.append(checks.exists())
+            checks.mkdir(parents=True, exist_ok=True)
+            (checks / "c1.sh").write_text("")
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        self.run_seq(launch, wipe=".ratchet/checks")
+        self.assertEqual(self.seen, [False, False])
+
+    def test_wipe_does_not_follow_a_link_out_of_the_work_dir(self):
+        outside = self.tmp / "outside"
+        (outside / "checks").mkdir(parents=True)
+
+        def launch(cmd, cwd, **kwargs):
+            link = Path(cwd) / ".ratchet"
+            if not link.is_symlink():
+                link.symlink_to(outside)
+            return subprocess.CompletedProcess(cmd, 0, stdout=session_json(), stderr="")
+
+        self.run_seq(launch, wipe=".ratchet/checks")
+        self.assertTrue((outside / "checks").is_dir())
+
+    def test_kept_sequence_holds_each_steps_transcript_and_check_output(self):
+        with mock.patch.object(runner, "PROJECTS", self.tmp / "projects"):
+            def launch(cmd, cwd, **kwargs):
+                proc = self.launch(cmd, cwd)
+                sid = json.loads(proc.stdout)["session_id"]
+                project = runner.PROJECTS / re.sub(r"[^A-Za-z0-9]", "-", str(Path(cwd).resolve()))
+                project.mkdir(parents=True, exist_ok=True)
+                (project / f"{sid}.jsonl").write_text(sid)
+                return proc
+
+            row = self.run_seq(launch, keep_dir=self.tmp / "artifacts")
+        kept = Path(row["kept"])
+        self.assertEqual((kept / "_transcript-1" / "s1.jsonl").read_text(), "s1")
+        self.assertEqual((kept / "_transcript-2" / "s2.jsonl").read_text(), "s2")
+        self.assertEqual(row["transcript"], str(kept / "_transcript-2"))
+        self.assertIn("FAIL c", (kept / "_check_output-1.txt").read_text())
+        self.assertIn("FAIL a", (kept / "_check_output-2.txt").read_text())
+
+    def test_unknown_step_cost_is_charged_at_the_case_cap(self):
+        row = {"cost_usd": 0.2, "steps": [{"cost_usd": None}, {"cost_usd": 0.2}]}
+        self.assertAlmostEqual(runner.charge(row, self.case), 0.7)
+
+
 class MainTest(unittest.TestCase):
     def setUp(self):
         tmp = Path(tempfile.mkdtemp())
@@ -455,6 +594,21 @@ class MainTest(unittest.TestCase):
         self.assertEqual(files, [".claude-plugin/plugin.json", "agents/verifier.md", "skills/run/SKILL.md"])
         self.assertFalse(copy.exists())
         self.assertEqual(self.rows()[0]["arm"], "plugin")
+
+    def test_wipe_path_outside_the_work_dir_exits_before_any_run(self):
+        for path in ("/tmp/x", "../x", "a/../../x"):
+            with self.subTest(path=path):
+                code, err = self.run_main("--runs", "1", "--wipe-between-steps", path)
+                self.assertEqual(code, 1)
+                self.assertIn("inside the work directory", err)
+                self.assertEqual(self.calls, [])
+
+    def test_sequence_case_reaches_the_results_file(self):
+        make_sequence_case(self.cases)
+        self.run_main("--runs", "1", "--case", "seq", "--wipe-between-steps", ".ratchet/checks")
+        row = self.rows()[0]
+        self.assertEqual(len(row["steps"]), 2)
+        self.assertEqual(len(self.calls), 2)
 
     def test_reused_label_exits_1_before_any_run(self):
         out = self.root / "evals" / "results" / "t.jsonl"

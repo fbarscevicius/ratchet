@@ -141,6 +141,55 @@ class ValidateCaseTest(unittest.TestCase):
         self.assertIn("hidden/solution is not a directory", validate_cases.validate_case(case))
 
 
+SEQUENCE_CHECK = """import sys
+from pathlib import Path
+work = Path(sys.argv[1])
+step = int(sys.argv[sys.argv.index("--step") + 1])
+fails = [k for k in range(1, step + 1)
+         if not (work / f"notes-{k}.txt").exists() or not (work / f"answer-{k}.txt").exists()]
+for k in fails:
+    print(f"FAIL r{k}: missing")
+print(f"SCORE {step - len(fails)}/{step}")
+sys.exit(1 if fails else 0)
+"""
+
+
+class SequenceCaseTest(unittest.TestCase):
+    def make(self):
+        """Two steps: steps/<k> brings notes-<k>.txt, hidden/solution/step-<k> brings answer-<k>.txt."""
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        case = tmp / "seq"
+        shutil.copytree(CANARY, case)
+        (case / "prompt.md").unlink()
+        shutil.rmtree(case / "hidden" / "solution")
+        (case / "case.json").write_text(
+            '{"shape": "code", "max_budget_usd": 1, "max_turns": 5, "timeout_seconds": 60,'
+            ' "prompts": ["prompt-1.md", "prompt-2.md"]}')
+        (case / "hidden" / "check.py").write_text(SEQUENCE_CHECK)
+        (case / "fixture" / "notes-1.txt").write_text("")
+        for k in (1, 2):
+            (case / f"prompt-{k}.md").write_text(f"release {k}")
+            (case / "hidden" / "solution" / f"step-{k}").mkdir(parents=True)
+            (case / "hidden" / "solution" / f"step-{k}" / f"answer-{k}.txt").write_text("")
+        (case / "steps" / "2").mkdir(parents=True)
+        (case / "steps" / "2" / "notes-2.txt").write_text("")
+        return case
+
+    def test_sound_sequence_case_is_accepted(self):
+        self.assertEqual(validate_cases.validate_case(self.make()), [])
+
+    def test_solution_failing_at_a_later_step_is_reported(self):
+        case = self.make()
+        shutil.rmtree(case / "steps")
+        self.assertIn("check fails on the reference solution at step 2", validate_cases.validate_case(case))
+
+    def test_missing_prompt_file_is_reported(self):
+        case = self.make()
+        (case / "prompt-2.md").unlink()
+        self.assertEqual(validate_cases.validate_case(case), ["missing prompt-2.md"])
+
+
 class MainTest(unittest.TestCase):
     def run_main(self, path):
         out = io.StringIO()
