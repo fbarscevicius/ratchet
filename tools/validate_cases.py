@@ -9,19 +9,20 @@ from pathlib import Path
 import runner
 
 SHAPES = {"code", "data", "research", "document"}
-REQUIRED = ["case.json", "prompt.md", "fixture", "hidden/check.py", "hidden/solution"]
+REQUIRED = ["case.json", "fixture", "hidden/check.py", "hidden/solution"]
 KEYS = ["shape", "max_budget_usd", "max_turns", "timeout_seconds"]
 LIMITS = ["max_budget_usd", "max_turns", "timeout_seconds"]
 
 
-def check_copy(case_dir, overlay=None):
-    """Run the hidden check on a fixture copy, with overlay copied over it; return runner.run_check's result."""
+def check_copy(case_dir, *overlays, step=None):
+    """Run the hidden check on a fixture copy with the existing overlays copied over it in order; return runner.run_check's result."""
     with tempfile.TemporaryDirectory(prefix="ratchet-validate-") as tmp:
         work = Path(tmp) / "work"
         shutil.copytree(case_dir / "fixture", work)
-        if overlay:
-            shutil.copytree(overlay, work, dirs_exist_ok=True)
-        return runner.run_check(case_dir / "hidden" / "check.py", work)
+        for overlay in overlays:
+            if overlay.is_dir():
+                shutil.copytree(overlay, work, dirs_exist_ok=True)
+        return runner.run_check(case_dir / "hidden" / "check.py", work, step)
 
 
 def unreadable_score(stdout):
@@ -45,6 +46,12 @@ def validate_case(case_dir):
         return ["case.json is not valid JSON"]
     if not isinstance(meta, dict):
         return ["case.json is not valid JSON"]
+    prompts = meta.get("prompts", ["prompt.md"])
+    if not isinstance(prompts, list) or not prompts or not all(isinstance(p, str) for p in prompts):
+        return ["prompts must be a non-empty list of file names"]
+    missing = [f"missing {name}" for name in prompts if not (case_dir / name).is_file()]
+    if missing:
+        return missing
     problems = []
     problems += [f"case.json lacks {key}" for key in KEYS if key not in meta]
     if meta.get("shape") not in SHAPES:
@@ -57,21 +64,33 @@ def validate_case(case_dir):
     turns = meta.get("max_turns")
     if "max_turns" in meta and (isinstance(turns, bool) or not isinstance(turns, int)):
         problems.append("max_turns must be an integer")
-    prompt = (case_dir / "prompt.md").read_text().lower()
-    if "hidden/" in prompt or "hidden\\" in prompt:
-        problems.append("prompt mentions hidden")
-    outcome, fixture_out, detail = check_copy(case_dir)
-    if outcome == "pass":
-        problems.append("check passes on the untouched fixture")
-    elif outcome == "broken":
-        problems.append(f"check is broken on the untouched fixture: {detail}")
-    outcome, solution_out, detail = check_copy(case_dir, overlay=case_dir / "hidden" / "solution")
-    if outcome == "fail":
-        problems.append("check fails on the reference solution")
-    elif outcome == "broken":
-        problems.append(f"check is broken on the reference solution: {detail}")
-    if unreadable_score(fixture_out) or unreadable_score(solution_out):
-        problems.append("check prints an unreadable SCORE line")
+    for name in prompts:
+        prompt = (case_dir / name).read_text().lower()
+        if "hidden/" in prompt or "hidden\\" in prompt:
+            problems.append("prompt mentions hidden")
+    if "prompts" not in meta:
+        runs = [("", None, [], [case_dir / "hidden" / "solution"])]
+    else:
+        # Step k sees steps/1..k on the fixture, and the solution adds hidden/solution/step-1..k after each.
+        runs = []
+        for k in range(1, len(prompts) + 1):
+            steps = [case_dir / "steps" / str(j) for j in range(1, k + 1)]
+            solved = [d for j in range(1, k + 1)
+                      for d in (case_dir / "steps" / str(j), case_dir / "hidden" / "solution" / f"step-{j}")]
+            runs.append((f" at step {k}", k, steps, solved))
+    for at, step, steps, solved in runs:
+        outcome, fixture_out, detail = check_copy(case_dir, *steps, step=step)
+        if outcome == "pass":
+            problems.append(f"check passes on the untouched fixture{at}")
+        elif outcome == "broken":
+            problems.append(f"check is broken on the untouched fixture{at}: {detail}")
+        outcome, solution_out, detail = check_copy(case_dir, *solved, step=step)
+        if outcome == "fail":
+            problems.append(f"check fails on the reference solution{at}")
+        elif outcome == "broken":
+            problems.append(f"check is broken on the reference solution{at}: {detail}")
+        if unreadable_score(fixture_out) or unreadable_score(solution_out):
+            problems.append("check prints an unreadable SCORE line")
     return problems
 
 

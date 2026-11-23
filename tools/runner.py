@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = Path.home() / ".claude" / "projects"
 CHECK_TIMEOUT_SECONDS = 120
 DETAIL_CHARS = 500
-# Runs check.py as __main__ with argv [check.py, work]; an uncaught exception exits 3, SystemExit keeps its code.
+# Runs check.py as __main__ with argv [check.py, work, ...]; an uncaught exception exits 3, SystemExit keeps its code.
 CHECK_WRAPPER = """import runpy, sys, traceback
 sys.argv = sys.argv[1:]
 try:
@@ -34,9 +34,9 @@ def load_case(case_dir):
     return {"name": case_dir.name, "dir": case_dir, **meta}
 
 
-def build_command(case, model, effort, plugin_dir, flags, wrapper=None):
-    """Build the headless command for one run, placing the case prompt in wrapper's {task} if given."""
-    task = (case["dir"] / "prompt.md").read_text()
+def build_command(case, model, effort, plugin_dir, flags, wrapper=None, prompt="prompt.md"):
+    """Build the headless command for one session, placing the prompt file in wrapper's {task} if given."""
+    task = (case["dir"] / prompt).read_text()
     cmd = [
         "claude", "-p", wrapper.replace("{task}", task) if wrapper else task,
         "--output-format", "json",
@@ -52,23 +52,31 @@ def build_command(case, model, effort, plugin_dir, flags, wrapper=None):
 
 
 SCORE_LINE = re.compile(r"\s*SCORE (\d+)/(\d+)\s*")
+FAIL_LINE = re.compile(r"^FAIL ([^\s:]+):", re.M)
 
 
-def parse_score(stdout):
-    """Fraction k/n when the final non-blank line is a valid `SCORE k/n`, else None."""
+def parse_counts(stdout):
+    """(k, n) when the final non-blank line is a valid `SCORE k/n`, else None."""
     lines = [line for line in stdout.splitlines() if line.strip()]
     match = SCORE_LINE.fullmatch(lines[-1]) if lines else None
     if match:
         got, total = int(match[1]), int(match[2])
         if 0 < total and got <= total:
-            return got / total
+            return got, total
     return None
 
 
-def run_check(check, work):
-    """Run a hidden check on work; return (outcome, stdout, detail), outcome being pass, fail or broken."""
+def parse_score(stdout):
+    """Fraction k/n when the final non-blank line is a valid `SCORE k/n`, else None."""
+    counts = parse_counts(stdout)
+    return counts[0] / counts[1] if counts else None
+
+
+def run_check(check, work, step=None):
+    """Run a hidden check on work, with `--step step` if given; return (outcome, stdout, detail), outcome being pass, fail or broken."""
+    extra = ["--step", str(step)] if step is not None else []
     try:
-        proc = subprocess.run([sys.executable, "-I", "-c", CHECK_WRAPPER, str(check), str(work)],
+        proc = subprocess.run([sys.executable, "-I", "-c", CHECK_WRAPPER, str(check), str(work), *extra],
                               capture_output=True, text=True, timeout=CHECK_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
         return "broken", "", "timeout"
@@ -95,79 +103,155 @@ def copy_transcript(work, session_id, dest):
     return str(dest)
 
 
+def run_session(cmd, work, env, timeout, launch):
+    """Launch one headless session in work; return (session, error, seconds)."""
+    session, error = {}, None
+    started = time.monotonic()
+    try:
+        proc = launch(cmd, cwd=work, env=env, capture_output=True, text=True,
+                      stdin=subprocess.DEVNULL, timeout=timeout)
+        try:
+            session = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            error = "unparseable_output"
+        if not isinstance(session, dict):
+            session, error = {}, "unparseable_output"
+        if session.get("is_error"):
+            error = session.get("subtype") or "session_error"
+    except subprocess.TimeoutExpired:
+        error = "timeout"
+    return session, error, time.monotonic() - started
+
+
+def subagent_counts(session):
+    """Subagent launches by type from a session result."""
+    stats = session.get("subagent_stats")
+    by_type = stats.get("by_type") if isinstance(stats, dict) else None
+    return dict(by_type) if isinstance(by_type, dict) else {}
+
+
+def wipe_path(work, rel):
+    """Delete work/rel without following a link out of work."""
+    target = work / rel
+    if not target.parent.resolve().is_relative_to(work.resolve()):
+        return
+    if target.is_symlink() or target.is_file():
+        target.unlink()
+    elif target.is_dir():
+        shutil.rmtree(target)
+
+
+def sequence_score(first, last):
+    """1 minus the checkpoints failing after the last step but not after the first, over those scored at the last."""
+    if last["outcome"] == "pass":
+        return 1.0
+    counts = parse_counts(last["stdout"]) if last["outcome"] == "fail" else None
+    if counts is None:
+        return 0.0
+    got, total = counts
+    failed = set(last["failed"])
+    # An output that does not name each failing checkpoint (e.g. `FAIL all`) counts every failure as new.
+    new = len(failed - set(first["failed"])) if len(failed) == total - got else total - got
+    return 1 - new / total
+
+
 def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=subprocess.run,
-             keep_dir=None, keep_all=False, wrapper=None):
-    """Run one session on a fresh fixture copy, then the hidden check; keep the work dir in keep_dir on failure, or always with keep_all."""
+             keep_dir=None, keep_all=False, wrapper=None, wipe=None):
+    """Run each prompt of a case in one fresh fixture copy, each followed by the hidden check.
+
+    A case with a `prompts` list is a sequence: before step k, `steps/<k>/` is copied in and, after
+    the first step, wipe (relative to the work dir) is deleted. The work dir is kept in keep_dir on
+    failure, or always with keep_all.
+    """
+    prompts = case.get("prompts")
+    sequence = prompts is not None
+    env = {**os.environ, **isolation.get("env", {})}
+    check = case["dir"] / "hidden" / "check.py"
+    steps = []
     with tempfile.TemporaryDirectory(prefix="ratchet-") as tmp:
         work = Path(tmp) / "work"
         shutil.copytree(case["dir"] / "fixture", work)
-        cmd = build_command(case, model, effort, plugin_dir, isolation["flags"], wrapper)
-        env = {**os.environ, **isolation.get("env", {})}
-        session, error = {}, None
-        started = time.monotonic()
-        try:
-            proc = launch(cmd, cwd=work, env=env, capture_output=True, text=True,
-                          stdin=subprocess.DEVNULL, timeout=case["timeout_seconds"])
-            try:
-                session = json.loads(proc.stdout)
-            except json.JSONDecodeError:
-                error = "unparseable_output"
-            if not isinstance(session, dict):
-                session, error = {}, "unparseable_output"
-            if session.get("is_error"):
-                error = session.get("subtype") or "session_error"
-        except subprocess.TimeoutExpired:
-            error = "timeout"
-        duration = time.monotonic() - started
-        # The check runs even after an error: partial work can still pass.
-        outcome, check_stdout, detail = run_check(case["dir"] / "hidden" / "check.py", work)
-        passed = outcome == "pass"
-        partial = parse_score(check_stdout) if outcome == "fail" else None
-        # A failing exit never earns a full score; a broken check or timeout earns nothing.
-        score = 1.0 if passed else partial if partial is not None and partial < 1.0 else 0.0
-        if outcome != "broken":
-            check_output = detail
+        for k, prompt in enumerate(prompts or ["prompt.md"], 1):
+            if sequence:
+                if k > 1 and wipe:
+                    wipe_path(work, wipe)
+                if (case["dir"] / "steps" / str(k)).is_dir():
+                    shutil.copytree(case["dir"] / "steps" / str(k), work, dirs_exist_ok=True)
+            cmd = build_command(case, model, effort, plugin_dir, isolation["flags"], wrapper, prompt)
+            session, error, duration = run_session(cmd, work, env, case["timeout_seconds"], launch)
+            # The check runs even after an error: partial work can still pass.
+            outcome, stdout, detail = run_check(check, work, k if sequence else None)
+            passed = outcome == "pass"
+            partial = parse_score(stdout) if outcome == "fail" else None
+            # A failing exit never earns a full score; a broken check or timeout earns nothing.
+            score = 1.0 if passed else partial if partial is not None and partial < 1.0 else 0.0
+            if outcome != "broken":
+                check_output = detail
+            else:
+                check_output = "check_timeout" if detail == "timeout" else f"check_error: {detail}"
+            steps.append({"session": session, "error": error, "duration": duration, "outcome": outcome,
+                          "stdout": stdout, "passed": passed, "score": score, "check_output": check_output,
+                          "failed": FAIL_LINE.findall(stdout)})
+        last = steps[-1]
+        if sequence:
+            errors = [f"step {k}: {s['error']}" for k, s in enumerate(steps, 1) if s["error"]]
+            error = "; ".join(errors) or None
         else:
-            check_output = "check_timeout" if detail == "timeout" else f"check_error: {detail}"
+            error = last["error"]
         kept = transcript = None
-        if keep_dir is not None and (keep_all or not passed):
+        if keep_dir is not None and (keep_all or not last["passed"]):
             dest = Path(keep_dir) / f"{case['name']}-run{run_index}"
+            suffixes = [f"-{k}" for k in range(1, len(steps) + 1)] if sequence else [""]
             try:
                 if dest.exists():
                     shutil.rmtree(dest)
                 shutil.copytree(work, dest, symlinks=True)
-                # Links copied from the session must not redirect these writes outside dest.
-                for name in ("_session_result.txt", "_check_output.txt"):
-                    (dest / name).unlink(missing_ok=True)
-                if isinstance(session.get("result"), str):
-                    (dest / "_session_result.txt").write_text(session["result"])
-                (dest / "_check_output.txt").write_text(check_stdout)
+                for suffix, step in zip(suffixes, steps):
+                    # Links copied from the session must not redirect these writes outside dest.
+                    for name in (f"_session_result{suffix}.txt", f"_check_output{suffix}.txt"):
+                        (dest / name).unlink(missing_ok=True)
+                    if isinstance(step["session"].get("result"), str):
+                        (dest / f"_session_result{suffix}.txt").write_text(step["session"]["result"])
+                    (dest / f"_check_output{suffix}.txt").write_text(step["stdout"])
                 kept = str(dest)
-                transcript = copy_transcript(work, session.get("session_id"), dest / "_transcript")
+                for suffix, step in zip(suffixes, steps):
+                    transcript = copy_transcript(work, step["session"].get("session_id"), dest / f"_transcript{suffix}")
             except Exception as exc:
                 note = f"keep_failed: {exc}"[:DETAIL_CHARS]
                 error = f"{error}; {note}" if error else note
-    stats = session.get("subagent_stats")
-    by_type = stats.get("by_type") if isinstance(stats, dict) else None
-    return {
+    costs = [s["session"].get("total_cost_usd") for s in steps]
+    known = [c for c in costs if c is not None]
+    subagents = {}
+    for s in steps:
+        for kind, count in subagent_counts(s["session"]).items():
+            subagents[kind] = subagents.get(kind, 0) + count
+    turns = [s["session"].get("num_turns") for s in steps if s["session"].get("num_turns") is not None]
+    row = {
         "case": case["name"],
         "shape": case["shape"],
         "arm": arm,
         "model": model,
         "effort": effort,
         "run": run_index,
-        "passed": passed,
-        "score": score,
-        "cost_usd": session.get("total_cost_usd"),
-        "duration_s": round(duration, 1),
-        "num_turns": session.get("num_turns"),
+        "passed": last["passed"],
+        "score": sequence_score(steps[0], last) if sequence else last["score"],
+        "cost_usd": sum(known) if known else None,
+        "duration_s": round(sum(s["duration"] for s in steps), 1),
+        "num_turns": sum(turns) if turns else None,
         "error": error,
-        "check_output": check_output,
+        "check_output": last["check_output"],
         "kept": kept,
-        "session_id": session.get("session_id"),
+        "session_id": last["session"].get("session_id"),
         "transcript": transcript,
-        "subagents": dict(by_type) if isinstance(by_type, dict) else {},
+        "subagents": subagents,
     }
+    if sequence:
+        row["final_score"] = last["score"]
+        row["steps"] = [{"passed": s["passed"], "score": s["score"], "failed": s["failed"],
+                         "cost_usd": s["session"].get("total_cost_usd"), "duration_s": round(s["duration"], 1),
+                         "subagents": subagent_counts(s["session"]), "session_id": s["session"].get("session_id"),
+                         "error": s["error"]} for s in steps]
+    return row
 
 
 def load_cases(cases_dir, pattern):
@@ -177,8 +261,9 @@ def load_cases(cases_dir, pattern):
 
 
 def charge(row, case):
-    """Cost to count against the total cap; unknown cost counts as the case cap."""
-    return row["cost_usd"] if row["cost_usd"] is not None else case["max_budget_usd"]
+    """Cost to count against the total cap; an unknown cost counts as the case cap, per step in a sequence."""
+    costs = [s["cost_usd"] for s in row["steps"]] if "steps" in row else [row["cost_usd"]]
+    return sum(c if c is not None else case["max_budget_usd"] for c in costs)
 
 
 def main(argv=None, launch=subprocess.run):
@@ -195,7 +280,14 @@ def main(argv=None, launch=subprocess.run):
     parser.add_argument("--keep-all", action="store_true")
     parser.add_argument("--arm")
     parser.add_argument("--prompt-wrapper-file", type=Path)
+    parser.add_argument("--wipe-between-steps", metavar="PATH",
+                        help="path, relative to the work directory, deleted before each step after the first")
     args = parser.parse_args(argv)
+
+    wipe = args.wipe_between_steps
+    if wipe is not None and (os.path.isabs(wipe) or ".." in Path(wipe).parts):
+        print(f"--wipe-between-steps must stay inside the work directory: {wipe}", file=sys.stderr)
+        sys.exit(1)
 
     wrapper = None
     if args.prompt_wrapper_file:
@@ -228,11 +320,12 @@ def main(argv=None, launch=subprocess.run):
         with sink:
             for case in cases:
                 for run_index in range(args.runs):
-                    if spent + case["max_budget_usd"] > args.max_total_usd:
+                    if spent + case["max_budget_usd"] * len(case.get("prompts") or [1]) > args.max_total_usd:
                         print(f"stopped: total cap {args.max_total_usd} reached at {spent:.2f}")
                         sys.exit(2)
                     row = run_once(case, run_index, arm, args.model, args.effort, plugin_copy, isolation,
-                                   launch=launch, keep_dir=keep_dir, keep_all=args.keep_all, wrapper=wrapper)
+                                   launch=launch, keep_dir=keep_dir, keep_all=args.keep_all, wrapper=wrapper,
+                                   wipe=wipe)
                     spent += charge(row, case)
                     sink.write(json.dumps(row) + "\n")
                     sink.flush()
