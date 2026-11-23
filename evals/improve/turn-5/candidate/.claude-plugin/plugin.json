@@ -1,0 +1,11 @@
+{
+  "name": "ratchet",
+  "displayName": "Ratchet",
+  "version": "0.3.0",
+  "description": "Does a task, then has an independent verifier check the result against the task and its sources, and fixes what it finds.",
+  "author": {
+    "name": "fbarscevicius"
+  },
+  "repository": "https://github.com/fbarscevicius/ratchet",
+  "license": "MIT"
+}
