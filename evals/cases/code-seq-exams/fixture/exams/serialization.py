@@ -1,0 +1,98 @@
+"""Turning the records of a store into JSON data and back."""
+
+from datetime import date
+
+from .errors import StorageError
+from .models import Candidate, Centre, Entry, Mark, Result
+
+VERSION = 1
+
+
+def _day(value):
+    return value.isoformat() if value is not None else None
+
+
+def _parse_day(text):
+    return date.fromisoformat(text) if text is not None else None
+
+
+def centre_to_dict(centre):
+    return {"number": centre.number, "name": centre.name}
+
+
+def centre_from_dict(data):
+    return Centre(data["number"], data["name"])
+
+
+def candidate_to_dict(candidate):
+    return {"centre_number": candidate.centre_number, "number": candidate.number, "name": candidate.name,
+            "born_on": _day(candidate.born_on), "arrangements": list(candidate.arrangements)}
+
+
+def candidate_from_dict(data):
+    return Candidate(data["centre_number"], data["number"], data["name"], _parse_day(data["born_on"]),
+                     tuple(data.get("arrangements", ())))
+
+
+def entry_to_dict(entry):
+    return {"id": entry.id, "centre_number": entry.centre_number, "candidate_number": entry.candidate_number,
+            "syllabus_code": entry.syllabus_code, "series_code": entry.series_code,
+            "entered_on": _day(entry.entered_on), "fee_band": entry.fee_band, "status": entry.status,
+            "withdrawn_on": _day(entry.withdrawn_on)}
+
+
+def entry_from_dict(data):
+    return Entry(data["id"], data["centre_number"], data["candidate_number"], data["syllabus_code"],
+                 data["series_code"], _parse_day(data["entered_on"]), data["fee_band"], data["status"],
+                 _parse_day(data.get("withdrawn_on")))
+
+
+def mark_to_dict(mark):
+    return {"entry_id": mark.entry_id, "component_code": mark.component_code, "raw": mark.raw,
+            "absent": mark.absent}
+
+
+def mark_from_dict(data):
+    return Mark(data["entry_id"], data["component_code"], data["raw"], data["absent"])
+
+
+def result_to_dict(result):
+    return {"entry_id": result.entry_id, "total": result.total, "grade": result.grade,
+            "graded_on": _day(result.graded_on)}
+
+
+def result_from_dict(data):
+    return Result(data["entry_id"], data["total"], data["grade"], _parse_day(data["graded_on"]))
+
+
+def dump_store(store):
+    """Every record of an InMemoryStore as JSON data."""
+    return {
+        "version": VERSION,
+        "centres": [centre_to_dict(c) for c in store.centres()],
+        "candidates": [candidate_to_dict(c) for c in store.candidates()],
+        "entries": [entry_to_dict(e) for e in store.entries()],
+        "marks": [mark_to_dict(m) for m in store._marks.values()],
+        "results": [result_to_dict(r) for r in store.results()],
+        "sequences": dict(store._sequences),
+    }
+
+
+def load_store(store, data):
+    """Fill an empty store from JSON data. Raises StorageError for data that is not a store."""
+    if not isinstance(data, dict) or data.get("version") != VERSION:
+        raise StorageError("not an exams store")
+    try:
+        for item in data.get("centres", []):
+            store.add_centre(centre_from_dict(item))
+        for item in data.get("candidates", []):
+            store.add_candidate(candidate_from_dict(item))
+        for item in data.get("entries", []):
+            store.add_entry(entry_from_dict(item))
+        for item in data.get("marks", []):
+            store.set_mark(mark_from_dict(item))
+        for item in data.get("results", []):
+            store.set_result(result_from_dict(item))
+        store._sequences.update({str(k): int(v) for k, v in data.get("sequences", {}).items()})
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise StorageError(f"store data is damaged: {exc}") from None
