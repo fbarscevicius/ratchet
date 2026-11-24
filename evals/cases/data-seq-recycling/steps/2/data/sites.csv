@@ -1,0 +1,15 @@
+site_id,name,region,opened_on,closed_on
+S01,Alder Street,North,2017-03-06,
+S02,Brook Lane,North,2017-03-06,
+S03,Castle Yard,West,2018-06-11,
+S04,Dene Road,East,2018-06-11,
+S05,Elm Park,East,2019-04-01,
+S06,Ferry Quay,West,2019-04-01,
+S07,Gorse Hill,North,2019-09-16,2026-02-20
+S08,Heath Corner,West,2020-05-04,
+S09,Ivy Bridge,East,2021-02-01,
+S10,Juniper Way,North,2021-10-04,
+S11,Kiln Lane,East,2022-07-18,2026-05-28
+S12,Larch Close,West,2026-03-02,
+S13,Mill Green,East,2026-02-09,2026-05-22
+S14,Nettle Row,North,2026-04-01,

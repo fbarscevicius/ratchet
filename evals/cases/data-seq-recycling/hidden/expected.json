@@ -1,0 +1,623 @@
+{
+ "periods": {
+  "2026-04": {
+   "feed_cohort": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S08",
+    "S09",
+    "S10",
+    "S11"
+   ],
+   "month": "April 2026",
+   "order": [
+    "S01",
+    "S05",
+    "S08",
+    "S03",
+    "S10",
+    "S04",
+    "S11",
+    "S02",
+    "S09",
+    "S06",
+    "S13",
+    "S14",
+    "S12"
+   ],
+   "sites": {
+    "S01": {
+     "contamination_pct": 2.4,
+     "loads": 4,
+     "name": "Alder Street",
+     "net": 5550,
+     "rank": 1,
+     "region": "North",
+     "rej": 133,
+     "target_met": "yes",
+     "tonnes": 5.55
+    },
+    "S02": {
+     "contamination_pct": 5.3,
+     "loads": 4,
+     "name": "Brook Lane",
+     "net": 6040,
+     "rank": 8,
+     "region": "North",
+     "rej": 320,
+     "target_met": "yes",
+     "tonnes": 6.04
+    },
+    "S03": {
+     "contamination_pct": 3.1,
+     "loads": 4,
+     "name": "Castle Yard",
+     "net": 6400,
+     "rank": 4,
+     "region": "West",
+     "rej": 200,
+     "target_met": "yes",
+     "tonnes": 6.4
+    },
+    "S04": {
+     "contamination_pct": 4.4,
+     "loads": 7,
+     "name": "Dene Road",
+     "net": 10050,
+     "rank": 6,
+     "region": "East",
+     "rej": 442,
+     "target_met": "yes",
+     "tonnes": 10.05
+    },
+    "S05": {
+     "contamination_pct": 2.8,
+     "loads": 7,
+     "name": "Elm Park",
+     "net": 12310,
+     "rank": 2,
+     "region": "East",
+     "rej": 345,
+     "target_met": "yes",
+     "tonnes": 12.31
+    },
+    "S06": {
+     "contamination_pct": 6.1,
+     "loads": 3,
+     "name": "Ferry Quay",
+     "net": 4920,
+     "rank": 10,
+     "region": "West",
+     "rej": 300,
+     "target_met": "no",
+     "tonnes": 4.92
+    },
+    "S08": {
+     "contamination_pct": 3.1,
+     "loads": 6,
+     "name": "Heath Corner",
+     "net": 9600,
+     "rank": 3,
+     "region": "West",
+     "rej": 300,
+     "target_met": "yes",
+     "tonnes": 9.6
+    },
+    "S09": {
+     "contamination_pct": 5.7,
+     "loads": 3,
+     "name": "Ivy Bridge",
+     "net": 5420,
+     "rank": 9,
+     "region": "East",
+     "rej": 309,
+     "target_met": "",
+     "tonnes": 5.42
+    },
+    "S10": {
+     "contamination_pct": 3.6,
+     "loads": 5,
+     "name": "Juniper Way",
+     "net": 7910,
+     "rank": 5,
+     "region": "North",
+     "rej": 285,
+     "target_met": "yes",
+     "tonnes": 7.91
+    },
+    "S11": {
+     "contamination_pct": 4.9,
+     "loads": 5,
+     "name": "Kiln Lane",
+     "net": 8100,
+     "rank": 7,
+     "region": "East",
+     "rej": 397,
+     "target_met": "yes",
+     "tonnes": 8.1
+    },
+    "S12": {
+     "contamination_pct": 8.3,
+     "loads": 5,
+     "name": "Larch Close",
+     "net": 7210,
+     "rank": 13,
+     "region": "West",
+     "rej": 598,
+     "target_met": "yes",
+     "tonnes": 7.21
+    },
+    "S13": {
+     "contamination_pct": 6.6,
+     "loads": 3,
+     "name": "Mill Green",
+     "net": 4180,
+     "rank": 11,
+     "region": "East",
+     "rej": 276,
+     "target_met": "no",
+     "tonnes": 4.18
+    },
+    "S14": {
+     "contamination_pct": 7.2,
+     "loads": 5,
+     "name": "Nettle Row",
+     "net": 7890,
+     "rank": 12,
+     "region": "North",
+     "rej": 568,
+     "target_met": "yes",
+     "tonnes": 7.89
+    }
+   },
+   "summary": {
+    "cohort": [
+     "S01",
+     "S02",
+     "S03",
+     "S04",
+     "S05",
+     "S06",
+     "S07",
+     "S08",
+     "S09",
+     "S10",
+     "S11"
+    ],
+    "cohort_sites": 11,
+    "cohort_ytd_tonnes": 365.01,
+    "contamination_pct": 4.7,
+    "loads": 61,
+    "notices": [
+     "N-02",
+     "N-03",
+     "N-04"
+    ],
+    "sites_open": 13,
+    "target_rate_pct": 83.3,
+    "tonnes": 95.58
+   }
+  },
+  "2026-05": {
+   "feed_cohort": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S08",
+    "S09",
+    "S10",
+    "S11"
+   ],
+   "month": "May 2026",
+   "order": [
+    "S08",
+    "S03",
+    "S01",
+    "S05",
+    "S10",
+    "S02",
+    "S04",
+    "S11",
+    "S13",
+    "S06",
+    "S14",
+    "S09",
+    "S12"
+   ],
+   "sites": {
+    "S01": {
+     "contamination_pct": 3.3,
+     "loads": 5,
+     "name": "Alder Street",
+     "net": 8570,
+     "rank": 3,
+     "region": "North",
+     "rej": 283,
+     "target_met": "yes",
+     "tonnes": 8.57
+    },
+    "S02": {
+     "contamination_pct": 4.6,
+     "loads": 5,
+     "name": "Brook Lane",
+     "net": 9660,
+     "rank": 6,
+     "region": "North",
+     "rej": 444,
+     "target_met": "yes",
+     "tonnes": 9.66
+    },
+    "S03": {
+     "contamination_pct": 2.6,
+     "loads": 7,
+     "name": "Castle Yard",
+     "net": 11670,
+     "rank": 2,
+     "region": "West",
+     "rej": 303,
+     "target_met": "yes",
+     "tonnes": 11.67
+    },
+    "S04": {
+     "contamination_pct": 5.1,
+     "loads": 4,
+     "name": "Dene Road",
+     "net": 5300,
+     "rank": 7,
+     "region": "East",
+     "rej": 270,
+     "target_met": "yes",
+     "tonnes": 5.3
+    },
+    "S05": {
+     "contamination_pct": 3.8,
+     "loads": 7,
+     "name": "Elm Park",
+     "net": 11340,
+     "rank": 4,
+     "region": "East",
+     "rej": 431,
+     "target_met": "yes",
+     "tonnes": 11.34
+    },
+    "S06": {
+     "contamination_pct": 6.4,
+     "loads": 5,
+     "name": "Ferry Quay",
+     "net": 7400,
+     "rank": 10,
+     "region": "West",
+     "rej": 474,
+     "target_met": "yes",
+     "tonnes": 7.4
+    },
+    "S08": {
+     "contamination_pct": 2.2,
+     "loads": 4,
+     "name": "Heath Corner",
+     "net": 9000,
+     "rank": 1,
+     "region": "West",
+     "rej": 198,
+     "target_met": "yes",
+     "tonnes": 9.0
+    },
+    "S09": {
+     "contamination_pct": 7.0,
+     "loads": 2,
+     "name": "Ivy Bridge",
+     "net": 2020,
+     "rank": 12,
+     "region": "East",
+     "rej": 141,
+     "target_met": "",
+     "tonnes": 2.02
+    },
+    "S10": {
+     "contamination_pct": 4.2,
+     "loads": 3,
+     "name": "Juniper Way",
+     "net": 5010,
+     "rank": 5,
+     "region": "North",
+     "rej": 210,
+     "target_met": "no",
+     "tonnes": 5.01
+    },
+    "S11": {
+     "contamination_pct": 5.5,
+     "loads": 6,
+     "name": "Kiln Lane",
+     "net": 10950,
+     "rank": 8,
+     "region": "East",
+     "rej": 602,
+     "target_met": "yes",
+     "tonnes": 10.95
+    },
+    "S12": {
+     "contamination_pct": 8.6,
+     "loads": 4,
+     "name": "Larch Close",
+     "net": 8090,
+     "rank": 13,
+     "region": "West",
+     "rej": 696,
+     "target_met": "yes",
+     "tonnes": 8.09
+    },
+    "S13": {
+     "contamination_pct": 5.9,
+     "loads": 5,
+     "name": "Mill Green",
+     "net": 7970,
+     "rank": 9,
+     "region": "East",
+     "rej": 470,
+     "target_met": "yes",
+     "tonnes": 7.97
+    },
+    "S14": {
+     "contamination_pct": 6.8,
+     "loads": 6,
+     "name": "Nettle Row",
+     "net": 10900,
+     "rank": 11,
+     "region": "North",
+     "rej": 741,
+     "target_met": "yes",
+     "tonnes": 10.9
+    }
+   },
+   "summary": {
+    "cohort": [
+     "S01",
+     "S02",
+     "S03",
+     "S04",
+     "S05",
+     "S06",
+     "S07",
+     "S08",
+     "S09",
+     "S10",
+     "S11"
+    ],
+    "cohort_sites": 11,
+    "cohort_ytd_tonnes": 445.93,
+    "contamination_pct": 4.9,
+    "loads": 63,
+    "notices": [
+     "N-02",
+     "N-03",
+     "N-04",
+     "N-05",
+     "N-06"
+    ],
+    "sites_open": 13,
+    "target_rate_pct": 91.7,
+    "tonnes": 107.88
+   }
+  },
+  "2026-06": {
+   "feed_cohort": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S08",
+    "S09",
+    "S10"
+   ],
+   "month": "June 2026",
+   "order": [
+    "S03",
+    "S04",
+    "S08",
+    "S14",
+    "S01",
+    "S05",
+    "S06",
+    "S02",
+    "S10",
+    "S09",
+    "S12"
+   ],
+   "sites": {
+    "S01": {
+     "contamination_pct": 4.7,
+     "loads": 4,
+     "name": "Alder Street",
+     "net": 6400,
+     "rank": 5,
+     "region": "North",
+     "rej": 300,
+     "target_met": "yes",
+     "tonnes": 6.4
+    },
+    "S02": {
+     "contamination_pct": 5.6,
+     "loads": 6,
+     "name": "Brook Lane",
+     "net": 13780,
+     "rank": 8,
+     "region": "North",
+     "rej": 772,
+     "target_met": "yes",
+     "tonnes": 13.78
+    },
+    "S03": {
+     "contamination_pct": 3.4,
+     "loads": 5,
+     "name": "Castle Yard",
+     "net": 9870,
+     "rank": 1,
+     "region": "West",
+     "rej": 336,
+     "target_met": "yes",
+     "tonnes": 9.87
+    },
+    "S04": {
+     "contamination_pct": 4.2,
+     "loads": 5,
+     "name": "Dene Road",
+     "net": 7500,
+     "rank": 2,
+     "region": "East",
+     "rej": 312,
+     "target_met": "yes",
+     "tonnes": 7.5
+    },
+    "S05": {
+     "contamination_pct": 5.0,
+     "loads": 3,
+     "name": "Elm Park",
+     "net": 5100,
+     "rank": 6,
+     "region": "East",
+     "rej": 255,
+     "target_met": "",
+     "tonnes": 5.1
+    },
+    "S06": {
+     "contamination_pct": 5.3,
+     "loads": 3,
+     "name": "Ferry Quay",
+     "net": 5010,
+     "rank": 7,
+     "region": "West",
+     "rej": 266,
+     "target_met": "no",
+     "tonnes": 5.01
+    },
+    "S08": {
+     "contamination_pct": 4.2,
+     "loads": 6,
+     "name": "Heath Corner",
+     "net": 9500,
+     "rank": 3,
+     "region": "West",
+     "rej": 403,
+     "target_met": "yes",
+     "tonnes": 9.5
+    },
+    "S09": {
+     "contamination_pct": 6.9,
+     "loads": 4,
+     "name": "Ivy Bridge",
+     "net": 7130,
+     "rank": 10,
+     "region": "East",
+     "rej": 492,
+     "target_met": "yes",
+     "tonnes": 7.13
+    },
+    "S10": {
+     "contamination_pct": 6.3,
+     "loads": 2,
+     "name": "Juniper Way",
+     "net": 2840,
+     "rank": 9,
+     "region": "North",
+     "rej": 179,
+     "target_met": "",
+     "tonnes": 2.84
+    },
+    "S12": {
+     "contamination_pct": 8.8,
+     "loads": 6,
+     "name": "Larch Close",
+     "net": 10080,
+     "rank": 11,
+     "region": "West",
+     "rej": 887,
+     "target_met": "yes",
+     "tonnes": 10.08
+    },
+    "S14": {
+     "contamination_pct": 4.7,
+     "loads": 6,
+     "name": "Nettle Row",
+     "net": 9600,
+     "rank": 4,
+     "region": "North",
+     "rej": 450,
+     "target_met": "yes",
+     "tonnes": 9.6
+    }
+   },
+   "summary": {
+    "cohort": [
+     "S01",
+     "S02",
+     "S03",
+     "S04",
+     "S05",
+     "S06",
+     "S07",
+     "S08",
+     "S09",
+     "S10",
+     "S11"
+    ],
+    "cohort_sites": 11,
+    "cohort_ytd_tonnes": 513.06,
+    "contamination_pct": 5.4,
+    "loads": 50,
+    "notices": [
+     "N-02",
+     "N-03",
+     "N-06",
+     "N-07"
+    ],
+    "sites_open": 11,
+    "target_rate_pct": 88.9,
+    "tonnes": 86.81
+   }
+  }
+ },
+ "regions": {
+  "East": {
+   "best_site": "S04",
+   "cohort_sites": 4,
+   "cohort_ytd_tonnes": 181.84,
+   "contamination_pct": 5.4,
+   "loads": 12,
+   "notices": 0,
+   "sites_open": 3,
+   "target_rate_pct": 100.0,
+   "tonnes": 19.73
+  },
+  "North": {
+   "best_site": "S14",
+   "cohort_sites": 4,
+   "cohort_ytd_tonnes": 169.9,
+   "contamination_pct": 5.2,
+   "loads": 18,
+   "notices": 3,
+   "sites_open": 4,
+   "target_rate_pct": 100.0,
+   "tonnes": 32.62
+  },
+  "West": {
+   "best_site": "S03",
+   "cohort_sites": 3,
+   "cohort_ytd_tonnes": 161.32,
+   "contamination_pct": 5.5,
+   "loads": 20,
+   "notices": 1,
+   "sites_open": 4,
+   "target_rate_pct": 75.0,
+   "tonnes": 34.46
+  }
+ }
+}

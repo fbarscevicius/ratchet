@@ -1,0 +1,30 @@
+{
+  "period": "2026-06",
+  "sites_open": 11,
+  "loads": 51,
+  "tonnes": 89.06,
+  "contamination_pct": 5.4,
+  "target_rate_pct": 70.0,
+  "cohort": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10"
+  ],
+  "cohort_sites": 10,
+  "cohort_ytd_tonnes": 470.13,
+  "notices": [
+    "N-02",
+    "N-03",
+    "N-04",
+    "N-05",
+    "N-06",
+    "N-07"
+  ]
+}
