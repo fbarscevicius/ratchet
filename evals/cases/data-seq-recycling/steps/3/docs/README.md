@@ -13,7 +13,8 @@ in this directory describe the feed, the measures and the output files:
 - `measures.md`: the definition of every measure.
 - `outputs.md`: the output files of a period, their paths and fields, and the
   layout of the written report.
-- `regions.md`: the regions file, an output from June 2026 on.
+- `textiles.md`: the textile-bank feed from Second Thread in `data/textiles/`
+  and the monthly textile-bank return built from it, from June 2026 on.
 
 ## Periods
 

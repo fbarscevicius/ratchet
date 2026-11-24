@@ -7,3 +7,7 @@ The operations board reads the report by these rules. They are not in `docs/`; t
 3. Notices: a notice closed before the month began is not listed, in the report or in `summary.json`. Open notices and notices closed during the month are listed. (Found: N-01, April.)
 4. Ties: when two sites have exactly the same contamination rate, the one with more tonnes ranks higher. (Found: S03 and S08, April.)
 5. Reissued tickets: a ticket ending in R replaces the ticket with the same number; only the reissue counts. (Found: T-1206R, April.)
+
+## The textile-bank return
+
+The board reviews the Second Thread return too, so `textiles.py` applies the same rules in Second Thread's terms: the January banks keep withdrawn banks (their lifts are in `data/textiles/lifts-withdrawn.csv`); a bank with no lift in the last 10 days of the month has `serviced` empty; a fault resolved before the month began is not listed; an exact tie in unsaleable rate goes to the bank with more weight; a lift number ending in `/R` replaces the lift with the same number.

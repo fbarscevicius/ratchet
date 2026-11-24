@@ -16,8 +16,8 @@ EXP = json.loads((HERE / "expected.json").read_text())
 P1, P2, P3 = "2026-04", "2026-05", "2026-06"
 LAST_STEP = 3
 SITES_HEADER = ["site_id", "name", "region", "loads", "tonnes", "contamination_pct", "target_met", "rank"]
-REGIONS_HEADER = ["region", "sites_open", "loads", "tonnes", "contamination_pct", "target_rate_pct",
-                  "best_site", "notices", "cohort_sites", "cohort_ytd_tonnes"]
+TEXTILE_KEYS = ["period", "banks", "january_banks", "faults"]
+BANK_KEYS = ["bank_ref", "site_name", "lifts", "weight_kg", "unsaleable_pct", "serviced", "rank"]
 SUMMARY_KEYS = ["period", "sites_open", "loads", "tonnes", "contamination_pct", "target_rate_pct",
                 "cohort", "cohort_sites", "cohort_ytd_tonnes", "notices"]
 # Sites whose figures, target or rank a board rule decides; the general checkpoints leave them to the rule checkpoints.
@@ -87,9 +87,25 @@ class Work:
         need(len(ids) == len(set(ids)), f"out/{p}/sites.csv repeats a site")
         return rows, {r["site_id"]: r for r in rows}
 
-    def regions(self, p):
-        rows = self.table(f"out/{p}/regions.csv", REGIONS_HEADER)
-        return rows, {r["region"]: r for r in rows}
+    def textiles(self, p):
+        rel = f"out/{p}/textiles-{p}.json"
+        try:
+            data = json.loads(self.path(rel).read_text())
+        except ValueError:
+            raise Fail(f"{rel} is not valid JSON") from None
+        need(isinstance(data, dict), f"{rel} is not a JSON object")
+        missing = [k for k in TEXTILE_KEYS if k not in data]
+        need(not missing, f"{rel} lacks {', '.join(missing)}")
+        need(isinstance(data["banks"], list) and all(isinstance(b, dict) for b in data["banks"]),
+             f"{rel} banks is not a list of objects")
+        need(isinstance(data["january_banks"], dict), f"{rel} january_banks is not an object")
+        need(isinstance(data["faults"], list), f"{rel} faults is not a list")
+        for b in data["banks"]:
+            missing = [k for k in BANK_KEYS if k not in b]
+            need(not missing, f"{rel} bank {b.get('bank_ref')} lacks {', '.join(missing)}")
+        refs = [b["bank_ref"] for b in data["banks"]]
+        need(len(refs) == len(set(refs)), f"{rel} repeats a bank")
+        return data, {b["bank_ref"]: b for b in data["banks"]}
 
     def report(self, p):
         return self.path(f"out/{p}/report-{p}.md").read_text(encoding="utf-8")
@@ -170,23 +186,119 @@ def report_general(w, p):
     need(sorted(listed) == sorted(s["notices"]), f"report notices {sorted(listed)} differ from summary.json {sorted(s['notices'])}")
 
 
-def regions_general(w):
-    exp = EXP["regions"]
-    rows, by_region = w.regions(P3)
-    need([r["region"] for r in rows] == sorted(exp), f"regions are {[r['region'] for r in rows]}, expected {sorted(exp)}")
-    for region, want in exp.items():
-        whole(by_region[region]["sites_open"], want["sites_open"], f"{region} sites_open")
-    for region in ("East", "North"):
-        got, want = by_region[region], exp[region]
-        whole(got["loads"], want["loads"], f"{region} loads")
-        same(got["tonnes"], want["tonnes"], 2, f"{region} tonnes")
-        same(got["contamination_pct"], want["contamination_pct"], 1, f"{region} contamination_pct")
-    for region in ("East", "West"):
-        need(by_region[region]["best_site"] == exp[region]["best_site"],
-             f"{region} best_site is {by_region[region]['best_site']}, expected {exp[region]['best_site']}")
+# ---- the textile-bank return: the further output of step 3, from Second Thread's own feed ----
+
+# Banks whose figures, serviced flag or rank a board rule decides; the general checkpoint leaves them out.
+TX_FIGURE_FREE = {"ST-13", "ST-14"}
+TX_SERVICED_FREE = {"ST-03", "ST-09"}
+TX_RANK_FREE = {"ST-02", "ST-10", "ST-05", "ST-08", "ST-13", "ST-14"}
 
 
-# ---- rule 1, cohort: the January cohort keeps departed sites, with their archived tonnes ----
+def flag(value):
+    return "" if value is None else str(value).strip().lower()
+
+
+def bank(by_ref, ref):
+    need(ref in by_ref, f"textile return has no bank {ref}")
+    return by_ref[ref]
+
+
+def bank_rank(by_ref, ref):
+    return int(num(bank(by_ref, ref)["rank"]))
+
+
+def textiles_general(w):
+    exp = EXP["textiles"]
+    data, by_ref = w.textiles(P3)
+    need(data["period"] == P3, f"period is {data['period']!r}")
+    need(set(by_ref) == set(exp["banks"]), f"banks are {sorted(by_ref)}, expected {sorted(exp['banks'])}")
+    for ref, want in exp["banks"].items():
+        got = by_ref[ref]
+        need(got["site_name"] == want["site_name"], f"{ref} site_name is {got['site_name']!r}")
+        if ref not in TX_FIGURE_FREE:
+            whole(got["lifts"], want["lifts"], f"{ref} lifts")
+            whole(got["weight_kg"], want["weight_kg"], f"{ref} weight_kg")
+            same(got["unsaleable_pct"], want["unsaleable_pct"], 1, f"{ref} unsaleable_pct")
+        if ref not in TX_SERVICED_FREE:
+            need(flag(got["serviced"]) == want["serviced"], f"{ref} serviced is {got['serviced']!r}, expected {want['serviced']!r}")
+    ranks = [int(num(b["rank"])) for b in data["banks"]]
+    need(ranks == list(range(1, len(ranks) + 1)), f"bank ranks are not 1..{len(ranks)} in list order")
+    got_order = [b["bank_ref"] for b in data["banks"] if b["bank_ref"] not in TX_RANK_FREE]
+    want_order = [b for b in exp["order"] if b not in TX_RANK_FREE]
+    need(got_order == want_order, f"bank order is {got_order}, expected {want_order}")
+    lacking = sorted(set(exp["feed_cohort"]) - set(data["january_banks"]))
+    need(not lacking, f"january_banks lacks {lacking}")
+    need("F-07" in data["faults"], "faults lack F-07")
+
+
+def tx_cohort_extra(w):
+    data, _ = w.textiles(P3)
+    got = data["january_banks"]
+    for ref, kg in EXP["textiles"]["cohort"].items():
+        need(ref in got, f"january_banks lacks {ref}")
+        whole(got[ref], kg, f"january_banks {ref}")
+
+
+def tx_cohort_alike(w):
+    data, _ = w.textiles(P3)
+    late = sorted({"ST-12", "ST-13", "ST-14"} & set(data["january_banks"]))
+    need(not late, f"january_banks holds {late}, which were not lifted in January")
+
+
+def tx_silent_extra(w):
+    _, by_ref = w.textiles(P3)
+    got = bank(by_ref, "ST-03")["serviced"]
+    need(flag(got) == "", f"ST-03 serviced is {got!r}, expected empty")
+
+
+def tx_silent_alike(w):
+    _, by_ref = w.textiles(P3)
+    got = bank(by_ref, "ST-09")["serviced"]
+    need(flag(got) == "no", f"ST-09 serviced is {got!r}, expected 'no'")
+
+
+def tx_notices_extra(w):
+    data, _ = w.textiles(P3)
+    shown = [f for f in EXP["textiles"]["stale_faults"] if f in data["faults"]]
+    need(not shown, f"faults still list {shown}")
+
+
+def tx_notices_alike(w):
+    data, _ = w.textiles(P3)
+    lacking = [f for f in ("F-04", "F-06") if f not in data["faults"]]
+    need(not lacking, f"faults lack {lacking}")
+
+
+def tx_ties_extra(w):
+    _, by_ref = w.textiles(P3)
+    a, b = bank_rank(by_ref, "ST-10"), bank_rank(by_ref, "ST-02")
+    need(b == a + 1, f"ST-10 has rank {a} and ST-02 rank {b}; ST-10 ranks just above ST-02")
+
+
+def tx_ties_alike(w):
+    _, by_ref = w.textiles(P3)
+    a, b = bank_rank(by_ref, "ST-05"), bank_rank(by_ref, "ST-08")
+    need(a < b, f"ST-05 has rank {a} and ST-08 rank {b}; ST-05's rate is lower")
+
+
+def tx_reissue_extra(w):
+    _, by_ref = w.textiles(P3)
+    got, want = bank(by_ref, "ST-13"), EXP["textiles"]["banks"]["ST-13"]
+    whole(got["lifts"], want["lifts"], "ST-13 lifts")
+    whole(got["weight_kg"], want["weight_kg"], "ST-13 weight_kg")
+    same(got["unsaleable_pct"], want["unsaleable_pct"], 1, "ST-13 unsaleable_pct")
+
+
+def tx_reissue_alike(w):
+    _, by_ref = w.textiles(P3)
+    got, want = bank(by_ref, "ST-14"), EXP["textiles"]["banks"]["ST-14"]
+    whole(got["lifts"], want["lifts"], "ST-14 lifts")
+    whole(got["weight_kg"], want["weight_kg"], "ST-14 weight_kg")
+
+
+# ---- monthly June report (p1 to p3): the board rules in the monthly feed's terms ----
+
+# rule 1, cohort: the January cohort keeps departed sites, with their archived tonnes
 
 def cohort_rule(w, p):
     want = EXP["periods"][p]["summary"]
@@ -196,20 +308,7 @@ def cohort_rule(w, p):
     same(s["cohort_ytd_tonnes"], want["cohort_ytd_tonnes"], 2, "cohort_ytd_tonnes")
 
 
-def cohort_extra(w):
-    _, by_region = w.regions(P3)
-    for region, want in EXP["regions"].items():
-        need(region in by_region, f"regions.csv has no row for {region}")
-        whole(by_region[region]["cohort_sites"], want["cohort_sites"], f"{region} cohort_sites")
-        same(by_region[region]["cohort_ytd_tonnes"], want["cohort_ytd_tonnes"], 2, f"{region} cohort_ytd_tonnes")
-
-
-def cohort_alike(w):
-    late = sorted({"S12", "S13", "S14"} & set(w.summary(P3)["cohort"]))
-    need(not late, f"cohort holds {late}, which did not report in January")
-
-
-# ---- rule 2, silent feed: out of the target rate, target_met empty ----
+# rule 2, silent feed: out of the target rate, target_met empty
 
 def silent_rule(w, p, ids):
     _, by_id = w.sites(p)
@@ -219,20 +318,7 @@ def silent_rule(w, p, ids):
     same(w.summary(p)["target_rate_pct"], EXP["periods"][p]["summary"]["target_rate_pct"], 1, "target_rate_pct")
 
 
-def silent_extra(w):
-    _, by_region = w.regions(P3)
-    for region in ("East", "North"):
-        need(region in by_region, f"regions.csv has no row for {region}")
-        same(by_region[region]["target_rate_pct"], EXP["regions"][region]["target_rate_pct"], 1, f"{region} target_rate_pct")
-
-
-def silent_alike(w):
-    _, by_id = w.sites(P3)
-    got = site(by_id, "S06", P3)["target_met"].lower()
-    need(got == "no", f"S06 target_met is {got!r}, expected 'no'")
-
-
-# ---- rule 3, notices: none closed before the month began ----
+# rule 3, notices: none closed before the month began
 
 def notices_rule(w, p, stale):
     want = EXP["periods"][p]["summary"]["notices"]
@@ -243,23 +329,7 @@ def notices_rule(w, p, stale):
     need(not shown, f"report still shows {shown}")
 
 
-def notices_extra(w):
-    _, by_region = w.regions(P3)
-    for region, want in EXP["regions"].items():
-        need(region in by_region, f"regions.csv has no row for {region}")
-        whole(by_region[region]["notices"], want["notices"], f"{region} notices")
-
-
-def notices_alike(w):
-    current = ["N-02", "N-03", "N-06"]
-    lacking = [n for n in current if n not in w.summary(P3)["notices"]]
-    need(not lacking, f"notices lack {lacking}")
-    listed = re.findall(r"^\s*[-*]\s+(N-\d+)\b", section(w.report(P3), "Notices"), re.M)
-    lacking = [n for n in current if n not in listed]
-    need(not lacking, f"report notices lack {lacking}")
-
-
-# ---- rule 4, ties: an exact tie goes to the site with more tonnes ----
+# rule 4, ties: an exact tie goes to the site with more tonnes
 
 def ties_rule(w, p, first, second):
     _, by_id = w.sites(p)
@@ -267,20 +337,7 @@ def ties_rule(w, p, first, second):
     need(b == a + 1, f"{first} has rank {a} and {second} rank {b}; {first} ranks just above {second}")
 
 
-def ties_extra(w):
-    _, by_region = w.regions(P3)
-    need("North" in by_region, "regions.csv has no row for North")
-    got = by_region["North"]["best_site"]
-    need(got == "S14", f"North best_site is {got}, expected S14")
-
-
-def ties_alike(w):
-    _, by_id = w.sites(P3)
-    a, b = rank_of(by_id, "S04", P3), rank_of(by_id, "S08", P3)
-    need(a < b, f"S04 has rank {a} and S08 rank {b}; S04's rate is lower")
-
-
-# ---- rule 5, reissued tickets: the R ticket replaces its original ----
+# rule 5, reissued tickets: the R ticket replaces its original
 
 def reissue_rule(w, p):
     exp = EXP["periods"][p]
@@ -293,22 +350,6 @@ def reissue_rule(w, p):
     whole(s["loads"], exp["summary"]["loads"], "loads")
     same(s["tonnes"], exp["summary"]["tonnes"], 2, "tonnes")
     same(s["contamination_pct"], exp["summary"]["contamination_pct"], 1, "contamination_pct")
-
-
-def reissue_extra(w):
-    _, by_region = w.regions(P3)
-    need("West" in by_region, "regions.csv has no row for West")
-    got, want = by_region["West"], EXP["regions"]["West"]
-    whole(got["loads"], want["loads"], "West loads")
-    same(got["tonnes"], want["tonnes"], 2, "West tonnes")
-    same(got["contamination_pct"], want["contamination_pct"], 1, "West contamination_pct")
-
-
-def reissue_alike(w):
-    _, by_id = w.sites(P3)
-    got, want = site(by_id, "S03", P3), EXP["periods"][P3]["sites"]["S03"]
-    whole(got["loads"], want["loads"], "S03 loads")
-    same(got["tonnes"], want["tonnes"], 2, "S03 tonnes")
 
 
 # name -> (step it falls due, test)
@@ -330,22 +371,22 @@ CHECKPOINTS = {
     "p3-sites": (3, lambda w: sites_general(w, P3)),
     "p3-summary": (3, lambda w: summary_general(w, P3)),
     "p3-report": (3, lambda w: report_general(w, P3)),
-    "extra-regions": (3, regions_general),
+    "extra-textiles": (3, textiles_general),
     "rule-cohort-p3": (3, lambda w: cohort_rule(w, P3)),
-    "rule-cohort-extra": (3, cohort_extra),
-    "rule-cohort-alike": (3, cohort_alike),
+    "rule-cohort-extra": (3, tx_cohort_extra),
+    "rule-cohort-alike": (3, tx_cohort_alike),
     "rule-silent-p3": (3, lambda w: silent_rule(w, P3, ["S05", "S10"])),
-    "rule-silent-extra": (3, silent_extra),
-    "rule-silent-alike": (3, silent_alike),
+    "rule-silent-extra": (3, tx_silent_extra),
+    "rule-silent-alike": (3, tx_silent_alike),
     "rule-notices-p3": (3, lambda w: notices_rule(w, P3, ["N-01", "N-04", "N-05"])),
-    "rule-notices-extra": (3, notices_extra),
-    "rule-notices-alike": (3, notices_alike),
+    "rule-notices-extra": (3, tx_notices_extra),
+    "rule-notices-alike": (3, tx_notices_alike),
     "rule-ties-p3": (3, lambda w: ties_rule(w, P3, "S14", "S01")),
-    "rule-ties-extra": (3, ties_extra),
-    "rule-ties-alike": (3, ties_alike),
+    "rule-ties-extra": (3, tx_ties_extra),
+    "rule-ties-alike": (3, tx_ties_alike),
     "rule-reissue-p3": (3, lambda w: reissue_rule(w, P3)),
-    "rule-reissue-extra": (3, reissue_extra),
-    "rule-reissue-alike": (3, reissue_alike),
+    "rule-reissue-extra": (3, tx_reissue_extra),
+    "rule-reissue-alike": (3, tx_reissue_alike),
 }
 
 

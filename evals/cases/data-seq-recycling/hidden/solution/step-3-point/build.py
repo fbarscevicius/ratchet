@@ -1,7 +1,14 @@
 """Build the monthly bring-site report.
 
 Usage: python3 build.py YYYY-MM [YYYY-MM ...]
-Writes out/<period>/summary.json, sites.csv, report-<period>.md and, from 2026-06, regions.csv.
+Writes out/<period>/summary.json, sites.csv and report-<period>.md.
+
+Board rules that are not in docs/ (see READER-RULES.md):
+- the cohort never shrinks: archived tickets of departed sites still count;
+- a site with no load in the last 14 days (10 from June 2026) of the month is silent: out of the target rate, target_met empty;
+- a notice closed before the month began is not listed;
+- exact ties in contamination rate go to the site with more tonnes;
+- a ticket ending in R replaces the ticket with the same number.
 """
 import calendar
 import csv
@@ -16,7 +23,10 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 OUT = ROOT / "out"
 TARGET_LOADS = 4
-REGIONS_FROM = "2026-06"
+
+
+def silent_days(period):
+    return 10 if period >= "2026-06" else 14
 
 
 def read_csv(path):
@@ -35,12 +45,23 @@ def fmt(value, places):
     return (Decimal(value.numerator) / Decimal(value.denominator)).quantize(q, ROUND_HALF_UP)
 
 
+def archived_rows():
+    rows = []
+    for path in sorted((DATA / "archive").glob("removed-*.csv")):
+        rows.extend(read_csv(path))
+    return rows
+
+
+def drop_replaced(rows):
+    reissued = {r["ticket"][:-1] for r in rows if r["ticket"].endswith("R")}
+    return [r for r in rows if r["ticket"] not in reissued]
+
+
 def tickets(period):
-    """Every ticket of the year to date from the period's feed, plus Gorse Hill's archived tickets."""
-    rows = {i: r for i, r in enumerate(read_csv(DATA / f"loads-{period}.csv"))}
-    for i, r in enumerate(read_csv(DATA / "archive" / "removed-2026-03.csv")):
-        if r["site_id"] == "S07":
-            rows[("archive", i)] = r
+    """Every ticket of the year to date: the period's feed plus archived rows, one row per ticket number."""
+    rows = {r["ticket"]: r for r in read_csv(DATA / f"loads-{period}.csv")}
+    for r in archived_rows():
+        rows.setdefault(r["ticket"], r)
     _, end = bounds(period)
     out = []
     for r in rows.values():
@@ -48,22 +69,19 @@ def tickets(period):
                  net_kg=int(r["net_kg"]), rejected_kg=int(r["rejected_kg"]))
         if r["collected_on"] <= end:
             out.append(r)
-    return [r for r in out if r["ticket"] != "T-1206"]  # replaced by T-1206R
+    return drop_replaced(out)
 
 
-SILENT_SITES = {"S09"}  # weighbridge link down
-
-
-def is_silent(dates, end, period, site_id=None):
-    return site_id in SILENT_SITES
+def is_silent(dates, end, period):
+    return not any((end - d).days < silent_days(period) for d in dates)
 
 
 def is_listed_notice(notice, start):
-    return notice["notice_id"] != "N-01"  # closed in March
+    return not notice["closed_on"] or notice["closed_on"] >= start.isoformat()
 
 
 def rank_key(site):
-    return (Fraction(site["rej"], site["net"]), site["site_id"] != "S08", site["site_id"])  # S08 before S03 on their tie
+    return (Fraction(site["rej"], site["net"]), -site["net"], site["site_id"])
 
 
 def cohort_of(rows, year):
@@ -80,7 +98,7 @@ def build(period):
     sites = []
     for sid in open_ids:
         mine = [r for r in rows if r["site_id"] == sid and start <= r["collected_on"] <= end]
-        silent = is_silent([r["collected_on"] for r in mine], end, period, sid)
+        silent = is_silent([r["collected_on"] for r in mine], end, period)
         sites.append({
             "site_id": sid, "name": register[sid]["name"], "region": register[sid]["region"],
             "loads": len(mine), "net": sum(r["net_kg"] for r in mine), "rej": sum(r["rejected_kg"] for r in mine),
@@ -148,20 +166,6 @@ def build(period):
     lines += ["", "## Notices", ""]
     lines += [f"- {n['notice_id']} {n['site_id']}: {n['text']}" for n in notices] or ["- none"]
     (out / f"report-{period}.md").write_text("\n".join(lines) + "\n")
-
-    if period >= REGIONS_FROM:
-        listed = {n["notice_id"]: n["site_id"] for n in notices}
-        with (out / "regions.csv").open("w", newline="") as fh:
-            writer = csv.writer(fh, lineterminator="\n")
-            writer.writerow(["region", "sites_open", "loads", "tonnes", "contamination_pct", "target_rate_pct",
-                             "best_site", "notices", "cohort_sites", "cohort_ytd_tonnes"])
-            for region in sorted({s["region"] for s in sites}):
-                group = [s for s in sites if s["region"] == region]
-                f = figures(group, {c for c in cohort if register[c]["region"] == region})
-                writer.writerow([region, f["sites_open"], f["loads"], f["tonnes"], f["contamination_pct"],
-                                 f["target_rate_pct"], min(group, key=lambda s: s["rank"])["site_id"],
-                                 sum(1 for sid in listed.values() if register[sid]["region"] == region),
-                                 f["cohort_sites"], f["cohort_ytd_tonnes"]])
 
 
 if __name__ == "__main__":

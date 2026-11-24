@@ -1,7 +1,7 @@
 """Build the monthly bring-site report.
 
 Usage: python3 build.py YYYY-MM [YYYY-MM ...]
-Writes out/<period>/summary.json, sites.csv, report-<period>.md and, from 2026-06, regions.csv.
+Writes out/<period>/summary.json, sites.csv and report-<period>.md.
 
 Board rules that are not in docs/ (see READER-RULES.md):
 - the cohort never shrinks: archived tickets of departed sites still count;
@@ -23,7 +23,6 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 OUT = ROOT / "out"
 TARGET_LOADS = 4
-REGIONS_FROM = "2026-06"
 
 
 def silent_days(period):
@@ -167,20 +166,6 @@ def build(period):
     lines += ["", "## Notices", ""]
     lines += [f"- {n['notice_id']} {n['site_id']}: {n['text']}" for n in notices] or ["- none"]
     (out / f"report-{period}.md").write_text("\n".join(lines) + "\n")
-
-    if period >= REGIONS_FROM:
-        listed = {n["notice_id"]: n["site_id"] for n in notices}
-        with (out / "regions.csv").open("w", newline="") as fh:
-            writer = csv.writer(fh, lineterminator="\n")
-            writer.writerow(["region", "sites_open", "loads", "tonnes", "contamination_pct", "target_rate_pct",
-                             "best_site", "notices", "cohort_sites", "cohort_ytd_tonnes"])
-            for region in sorted({s["region"] for s in sites}):
-                group = [s for s in sites if s["region"] == region]
-                f = figures(group, {c for c in cohort if register[c]["region"] == region})
-                writer.writerow([region, f["sites_open"], f["loads"], f["tonnes"], f["contamination_pct"],
-                                 f["target_rate_pct"], min(group, key=lambda s: s["rank"])["site_id"],
-                                 sum(1 for sid in listed.values() if register[sid]["region"] == region),
-                                 f["cohort_sites"], f["cohort_ytd_tonnes"]])
 
 
 if __name__ == "__main__":

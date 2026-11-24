@@ -1,7 +1,8 @@
 """Generate the feeds of the data-seq-recycling case and the expected values its check uses.
 
 Usage: python3 gen.py
-Writes fixture/data, steps/2/data, steps/3/data and hidden/expected.json, then prints the planted tickets.
+Writes fixture/data, steps/2/data, steps/3/data (the textile feed in steps/3/data/textiles)
+and hidden/expected.json, then prints the planted tickets.
 """
 import calendar
 import csv
@@ -274,25 +275,6 @@ def expected(loads):
                         "cohort": cohort, "cohort_sites": len(cohort),
                         "cohort_ytd_tonnes": r(Fraction(ytd, 1000), 2), "notices": notices},
         }
-        if m == 6:
-            regions = {}
-            notice_site = {n[0]: n[1] for n in NOTICES}
-            for region in sorted({s[2] for s in SITES}):
-                ids = [s for s in open_ids if names[s][2] == region]
-                elig = [s for s in ids if s not in silent]
-                rnet = sum(sites[s]["net"] for s in ids)
-                rrej = sum(sites[s]["rej"] for s in ids)
-                rcohort = [s for s in cohort if names[s][2] == region]
-                rytd = sum(l["net_kg"] for l in loads if l["site_id"] in rcohort and l["collected_on"] <= end)
-                regions[region] = {
-                    "sites_open": len(ids), "loads": sum(sites[s]["loads"] for s in ids),
-                    "tonnes": r(Fraction(rnet, 1000), 2), "contamination_pct": r(Fraction(100 * rrej, rnet), 1),
-                    "target_rate_pct": r(Fraction(100 * len([s for s in elig if sites[s]["target_met"] == "yes"]), len(elig)), 1),
-                    "best_site": min(ids, key=lambda s: sites[s]["rank"]),
-                    "notices": len([n for n in notices if names[notice_site[n]][2] == region]),
-                    "cohort_sites": len(rcohort), "cohort_ytd_tonnes": r(Fraction(rytd, 1000), 2),
-                }
-            result["regions"] = regions
     return result
 
 
@@ -319,8 +301,177 @@ def sanity(loads, exp):
         for s, v in sites.items():
             if s == "S12" and m in (4, 6):
                 assert v["loads"] >= 5
-    reg = exp["regions"]
-    assert reg["North"]["best_site"] == "S14" and reg["East"]["best_site"] == "S04" and reg["West"]["best_site"] == "S03"
+
+
+# ---- the Second Thread textile-bank feed (arrives at step 3) ----
+
+TX_BANKS = [  # bank_ref, site_name, installed, withdrawn
+    ("ST-01", "Alder Street", "2022-05-09", ""),
+    ("ST-02", "Brook Lane", "2022-05-09", ""),
+    ("ST-03", "Elm Park", "2022-08-15", ""),
+    ("ST-04", "Castle Yard", "2023-01-16", ""),
+    ("ST-05", "Dene Road", "2023-01-16", ""),
+    ("ST-06", "Ferry Quay", "2023-06-05", ""),
+    ("ST-07", "Kiln Lane", "2023-06-05", "2026-05-28"),     # in the January cohort, withdrawn
+    ("ST-08", "Heath Corner", "2024-03-04", ""),
+    ("ST-09", "Ivy Bridge", "2024-03-04", ""),
+    ("ST-10", "Juniper Way", "2024-09-23", ""),
+    ("ST-11", "Alder Street", "2025-04-14", ""),
+    ("ST-12", "Mill Green", "2026-02-16", "2026-05-22"),    # withdrawn, never in the cohort
+    ("ST-13", "Larch Close", "2026-03-09", ""),
+    ("ST-14", "Nettle Row", "2026-04-06", ""),
+]
+TX_WITHDRAWN = {"ST-07", "ST-12"}
+TX_SERVICED = 3
+TX_SILENT_DAYS = 10
+TX_RATES = {"ST-01": 9.3, "ST-03": 12.4, "ST-04": 6.1, "ST-06": 10.8, "ST-09": 13.6, "ST-11": 5.2,
+            "ST-13": 14.7, "ST-14": 11.6}
+TX_EXACT = {"ST-02": (4, 1200, 100), "ST-10": (4, 1800, 150),   # exact tie, ST-10 heavier
+            "ST-05": (4, 1500, 106), "ST-08": (5, 1750, 125)}   # 7.07 and 7.14: not a tie
+TX_DAYS = {"ST-03": [2, 9], "ST-09": [10, 24]}                  # silent; quiet tail but not silent
+TX_CORRECTED = ("ST-13", 1)  # June lift whose number was reissued with /R
+TX_TWIN = "ST-14"            # two separate June lifts with the same date and weights (5 lifts in June)
+TX_FAULTS = [  # fault_no, bank_ref, opened, resolved, description
+    ("F-01", "ST-04", "2026-01-08", "2026-01-20", "Chute jammed with a bag."),
+    ("F-02", "ST-10", "2026-02-17", "2026-03-03", "Door hinge broken."),
+    ("F-03", "ST-07", "2026-03-02", "2026-03-09", "Graffiti on the bank."),
+    ("F-04", "ST-02", "2026-03-11", "", "Lock seized; lifted through the side hatch."),
+    ("F-05", "ST-01", "2026-04-14", "2026-05-12", "Bank moved for car park works."),
+    ("F-06", "ST-09", "2026-05-27", "2026-06-05", "Bags left outside the bank."),
+    ("F-07", "ST-13", "2026-06-15", "", "Signage missing."),
+]
+TX_STALE = ["F-01", "F-02", "F-03", "F-05"]
+TX_CURRENT = ["F-04", "F-06", "F-07"]
+
+
+def tx_window(bank, m):
+    _, _, installed, withdrawn = bank
+    first, last = 1, month_end(m).day
+    if date.fromisoformat(installed) > date(YEAR, m, 1):
+        first = date.fromisoformat(installed).day
+    if withdrawn and date.fromisoformat(withdrawn) <= month_end(m):
+        last = date.fromisoformat(withdrawn).day - 2
+    return first, last
+
+
+def tx_active(bank, m):
+    _, _, installed, withdrawn = bank
+    return (date.fromisoformat(installed) <= month_end(m)
+            and (not withdrawn or date.fromisoformat(withdrawn) >= date(YEAR, m, 1)))
+
+
+def tx_bank_month(bank, m, rng):
+    ref = bank[0]
+    first, last = tx_window(bank, m)
+    june = m == 6
+    if june and ref in TX_DAYS:
+        days = TX_DAYS[ref]
+    else:
+        n = TX_EXACT[ref][0] if june and ref in TX_EXACT else 5 if june and ref == TX_TWIN else rng.randint(3, 5)
+        if june:
+            top = rng.randint(24, 30)
+            days = sorted(rng.sample(range(1, top), n - 1)) + [top]
+        else:
+            days = sorted(rng.sample(range(first, last + 1), n))
+    n = len(days)
+    if june and ref in TX_EXACT:
+        _, total, bad = TX_EXACT[ref]
+        weights = split(total, n, rng, 150, 650)
+        bads = spread(bad, weights)
+    else:
+        weights = [rng.randrange(150, 651, 5) for _ in range(n)]
+        rate = TX_RATES[ref] if june else rng.choice([5.5, 7.5, 9.5, 11.5, 13.5])
+        jitter = [rng.uniform(0.7, 1.3) for _ in range(n)]
+        if june and ref == TX_TWIN:
+            weights[1], jitter[1] = weights[0], jitter[0]
+        bads = [round(w * rate / 100 * j) for w, j in zip(weights, jitter)]
+        bads[-1] += round(sum(weights) * rate / 100) - sum(bads)
+    if june and ref == TX_TWIN:
+        days[1] = days[0]
+    return [{"bank_ref": ref, "lift_date": date(YEAR, m, d), "weight_kg": w, "unsaleable_kg": b, "month": m, "index": i}
+            for i, (d, w, b) in enumerate(zip(days, weights, bads))]
+
+
+def tx_generate():
+    rng = random.Random(SEED + 100)
+    lifts = []
+    for m in range(1, 7):
+        for bank in TX_BANKS:
+            if tx_active(bank, m):
+                lifts.extend(tx_bank_month(bank, m, rng))
+    lifts.sort(key=lambda l: (l["lift_date"], l["bank_ref"], l["index"]))
+    rows = []
+    for number, lift in enumerate(lifts, 5001):
+        lift["lift_no"] = f"L-{number}"
+        if lift["month"] == 6 and (lift["bank_ref"], lift["index"]) == TX_CORRECTED:
+            rows.append(dict(lift, weight_kg=lift["weight_kg"] + 90))
+            lift["lift_no"] = f"L-{number}/R"
+        rows.append(lift)
+    return lifts, rows
+
+
+TX_FIELDS = ["lift_no", "bank_ref", "lift_date", "weight_kg", "unsaleable_kg"]
+
+
+def tx_write(rows):
+    base = CASE / "steps" / "3" / "data" / "textiles"
+    flat = lambda r: [r[f].isoformat() if f == "lift_date" else r[f] for f in TX_FIELDS]
+    write_csv(base / "banks.csv", ["bank_ref", "site_name", "installed", "withdrawn"], [list(b) for b in TX_BANKS])
+    write_csv(base / "lifts-2026-06.csv", TX_FIELDS, [flat(r) for r in rows if r["bank_ref"] not in TX_WITHDRAWN])
+    write_csv(base / "lifts-withdrawn.csv", TX_FIELDS, [flat(r) for r in rows if r["bank_ref"] in TX_WITHDRAWN])
+    write_csv(base / "faults-2026-06.csv", ["fault_no", "bank_ref", "opened", "resolved", "description"],
+              [list(f) for f in TX_FAULTS])
+
+
+def tx_silent(lifts, days):
+    end = month_end(6)
+    return {b[0] for b in TX_BANKS if tx_active(b, 6)
+            and not any((end - l["lift_date"]).days < days for l in lifts if l["bank_ref"] == b[0] and l["month"] == 6)}
+
+
+def tx_expected(lifts):
+    end = month_end(6)
+    names = {b[0]: b[1] for b in TX_BANKS}
+    in_service = [b[0] for b in TX_BANKS if tx_active(b, 6)]
+    silent = tx_silent(lifts, TX_SILENT_DAYS)
+    banks = {}
+    for ref in in_service:
+        mine = [l for l in lifts if l["bank_ref"] == ref and l["month"] == 6]
+        kg, bad = sum(l["weight_kg"] for l in mine), sum(l["unsaleable_kg"] for l in mine)
+        banks[ref] = {"site_name": names[ref], "lifts": len(mine), "weight_kg": kg, "bad": bad,
+                      "unsaleable_pct": r(Fraction(100 * bad, kg), 1),
+                      "serviced": "" if ref in silent else ("yes" if len(mine) >= TX_SERVICED else "no")}
+    order = sorted(in_service, key=lambda b: (Fraction(banks[b]["bad"], banks[b]["weight_kg"]), -banks[b]["weight_kg"], b))
+    for rank, ref in enumerate(order, 1):
+        banks[ref]["rank"] = rank
+    cohort_refs = sorted({l["bank_ref"] for l in lifts if l["month"] == 1})
+    cohort = {b: sum(l["weight_kg"] for l in lifts if l["bank_ref"] == b and l["lift_date"] <= end) for b in cohort_refs}
+    return {"banks": banks, "order": order, "cohort": cohort,
+            "feed_cohort": [b for b in cohort_refs if b not in TX_WITHDRAWN],
+            "faults": TX_CURRENT, "stale_faults": TX_STALE}
+
+
+def tx_sanity(lifts, exp):
+    for days in range(7, 21):
+        assert tx_silent(lifts, days) == {"ST-03"}, (days, tx_silent(lifts, days))
+    banks = exp["banks"]
+    assert sorted(exp["cohort"]) == [f"ST-{i:02d}" for i in range(1, 12)]
+    assert [b for b, v in banks.items() if v["lifts"] < TX_SERVICED] == ["ST-03", "ST-09"]
+    rates = {b: Fraction(v["bad"], v["weight_kg"]) for b, v in banks.items()}
+    for b in banks:
+        assert abs(1000 * rates[b] % 1 - Fraction(1, 2)) > Fraction(1, 20), (b, float(100 * rates[b]))
+        for c in banks:
+            if c < b and rates[c] == rates[b]:
+                assert (c, b) == ("ST-02", "ST-10"), (c, b)
+            elif c < b and banks[c]["unsaleable_pct"] == banks[b]["unsaleable_pct"]:
+                assert (c, b) == ("ST-05", "ST-08"), (c, b)
+    assert rates["ST-05"] < rates["ST-08"] and banks["ST-05"]["weight_kg"] < banks["ST-08"]["weight_kg"]
+    assert banks["ST-02"]["weight_kg"] < banks["ST-10"]["weight_kg"]
+    seen = {}
+    for l in lifts:
+        key = (l["bank_ref"], l["lift_date"], l["weight_kg"], l["unsaleable_kg"])
+        assert key not in seen or l["bank_ref"] == TX_TWIN, key
+        seen[key] = 1
 
 
 def main():
@@ -328,10 +479,18 @@ def main():
     exp = expected(loads)
     sanity(loads, exp)
     write_feeds(rows)
+    lifts, lift_rows = tx_generate()
+    exp["textiles"] = tx_expected(lifts)
+    tx_sanity(lifts, exp["textiles"])
+    tx_write(lift_rows)
     (HERE / "expected.json").write_text(json.dumps(exp, indent=1, sort_keys=True) + "\n")
     for row in rows:
         if row["ticket"].endswith("R"):
             print("reissue", row["ticket"], row["site_id"], row["collected_on"], row["net_kg"])
+    for row in lift_rows:
+        if row["lift_no"].endswith("/R"):
+            print("corrected lift", row["lift_no"], row["bank_ref"], row["lift_date"], row["weight_kg"])
+    print("textile lift rows:", len(lift_rows))
     print("rows per feed:", {p: len(feed_rows(rows, m, m)) for p, m in PERIODS.items()})
 
 

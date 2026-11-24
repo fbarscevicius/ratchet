@@ -11,3 +11,4 @@ Partnership.
 Build a period with `python3 build.py YYYY-MM`, for example `python3 build.py 2026-04`.
 
 The board reads the figures by rules that are not in `docs/`; they are in `READER-RULES.md` and the builder applies them.
+Write the textile-bank return with `python3 textiles.py YYYY-MM` (separate from `build.py`).

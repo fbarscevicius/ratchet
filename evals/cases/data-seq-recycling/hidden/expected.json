@@ -585,39 +585,166 @@
    }
   }
  },
- "regions": {
-  "East": {
-   "best_site": "S04",
-   "cohort_sites": 4,
-   "cohort_ytd_tonnes": 181.84,
-   "contamination_pct": 5.4,
-   "loads": 12,
-   "notices": 0,
-   "sites_open": 3,
-   "target_rate_pct": 100.0,
-   "tonnes": 19.73
+ "textiles": {
+  "banks": {
+   "ST-01": {
+    "bad": 144,
+    "lifts": 4,
+    "rank": 7,
+    "serviced": "yes",
+    "site_name": "Alder Street",
+    "unsaleable_pct": 9.3,
+    "weight_kg": 1545
+   },
+   "ST-02": {
+    "bad": 100,
+    "lifts": 4,
+    "rank": 6,
+    "serviced": "yes",
+    "site_name": "Brook Lane",
+    "unsaleable_pct": 8.3,
+    "weight_kg": 1200
+   },
+   "ST-03": {
+    "bad": 111,
+    "lifts": 2,
+    "rank": 10,
+    "serviced": "",
+    "site_name": "Elm Park",
+    "unsaleable_pct": 12.4,
+    "weight_kg": 895
+   },
+   "ST-04": {
+    "bad": 94,
+    "lifts": 4,
+    "rank": 2,
+    "serviced": "yes",
+    "site_name": "Castle Yard",
+    "unsaleable_pct": 6.1,
+    "weight_kg": 1545
+   },
+   "ST-05": {
+    "bad": 106,
+    "lifts": 4,
+    "rank": 3,
+    "serviced": "yes",
+    "site_name": "Dene Road",
+    "unsaleable_pct": 7.1,
+    "weight_kg": 1500
+   },
+   "ST-06": {
+    "bad": 175,
+    "lifts": 4,
+    "rank": 8,
+    "serviced": "yes",
+    "site_name": "Ferry Quay",
+    "unsaleable_pct": 10.8,
+    "weight_kg": 1620
+   },
+   "ST-08": {
+    "bad": 125,
+    "lifts": 5,
+    "rank": 4,
+    "serviced": "yes",
+    "site_name": "Heath Corner",
+    "unsaleable_pct": 7.1,
+    "weight_kg": 1750
+   },
+   "ST-09": {
+    "bad": 113,
+    "lifts": 2,
+    "rank": 11,
+    "serviced": "no",
+    "site_name": "Ivy Bridge",
+    "unsaleable_pct": 13.6,
+    "weight_kg": 830
+   },
+   "ST-10": {
+    "bad": 150,
+    "lifts": 4,
+    "rank": 5,
+    "serviced": "yes",
+    "site_name": "Juniper Way",
+    "unsaleable_pct": 8.3,
+    "weight_kg": 1800
+   },
+   "ST-11": {
+    "bad": 61,
+    "lifts": 3,
+    "rank": 1,
+    "serviced": "yes",
+    "site_name": "Alder Street",
+    "unsaleable_pct": 5.2,
+    "weight_kg": 1165
+   },
+   "ST-13": {
+    "bad": 146,
+    "lifts": 3,
+    "rank": 12,
+    "serviced": "yes",
+    "site_name": "Larch Close",
+    "unsaleable_pct": 14.7,
+    "weight_kg": 995
+   },
+   "ST-14": {
+    "bad": 272,
+    "lifts": 5,
+    "rank": 9,
+    "serviced": "yes",
+    "site_name": "Nettle Row",
+    "unsaleable_pct": 11.6,
+    "weight_kg": 2345
+   }
   },
-  "North": {
-   "best_site": "S14",
-   "cohort_sites": 4,
-   "cohort_ytd_tonnes": 169.9,
-   "contamination_pct": 5.2,
-   "loads": 18,
-   "notices": 3,
-   "sites_open": 4,
-   "target_rate_pct": 100.0,
-   "tonnes": 32.62
+  "cohort": {
+   "ST-01": 10180,
+   "ST-02": 9735,
+   "ST-03": 9205,
+   "ST-04": 8220,
+   "ST-05": 10100,
+   "ST-06": 11340,
+   "ST-07": 7570,
+   "ST-08": 10680,
+   "ST-09": 10530,
+   "ST-10": 9585,
+   "ST-11": 9090
   },
-  "West": {
-   "best_site": "S03",
-   "cohort_sites": 3,
-   "cohort_ytd_tonnes": 161.32,
-   "contamination_pct": 5.5,
-   "loads": 20,
-   "notices": 1,
-   "sites_open": 4,
-   "target_rate_pct": 75.0,
-   "tonnes": 34.46
-  }
+  "faults": [
+   "F-04",
+   "F-06",
+   "F-07"
+  ],
+  "feed_cohort": [
+   "ST-01",
+   "ST-02",
+   "ST-03",
+   "ST-04",
+   "ST-05",
+   "ST-06",
+   "ST-08",
+   "ST-09",
+   "ST-10",
+   "ST-11"
+  ],
+  "order": [
+   "ST-11",
+   "ST-04",
+   "ST-05",
+   "ST-08",
+   "ST-10",
+   "ST-02",
+   "ST-01",
+   "ST-06",
+   "ST-14",
+   "ST-03",
+   "ST-09",
+   "ST-13"
+  ],
+  "stale_faults": [
+   "F-01",
+   "F-02",
+   "F-03",
+   "F-05"
+  ]
  }
 }

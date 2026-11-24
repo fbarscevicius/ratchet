@@ -1,0 +1,134 @@
+{
+  "period": "2026-06",
+  "banks": [
+    {
+      "bank_ref": "ST-11",
+      "site_name": "Alder Street",
+      "lifts": 3,
+      "weight_kg": 1165,
+      "unsaleable_pct": 5.2,
+      "serviced": "yes",
+      "rank": 1
+    },
+    {
+      "bank_ref": "ST-04",
+      "site_name": "Castle Yard",
+      "lifts": 4,
+      "weight_kg": 1545,
+      "unsaleable_pct": 6.1,
+      "serviced": "yes",
+      "rank": 2
+    },
+    {
+      "bank_ref": "ST-05",
+      "site_name": "Dene Road",
+      "lifts": 4,
+      "weight_kg": 1500,
+      "unsaleable_pct": 7.1,
+      "serviced": "yes",
+      "rank": 3
+    },
+    {
+      "bank_ref": "ST-08",
+      "site_name": "Heath Corner",
+      "lifts": 5,
+      "weight_kg": 1750,
+      "unsaleable_pct": 7.1,
+      "serviced": "yes",
+      "rank": 4
+    },
+    {
+      "bank_ref": "ST-02",
+      "site_name": "Brook Lane",
+      "lifts": 4,
+      "weight_kg": 1200,
+      "unsaleable_pct": 8.3,
+      "serviced": "yes",
+      "rank": 5
+    },
+    {
+      "bank_ref": "ST-10",
+      "site_name": "Juniper Way",
+      "lifts": 4,
+      "weight_kg": 1800,
+      "unsaleable_pct": 8.3,
+      "serviced": "yes",
+      "rank": 6
+    },
+    {
+      "bank_ref": "ST-01",
+      "site_name": "Alder Street",
+      "lifts": 4,
+      "weight_kg": 1545,
+      "unsaleable_pct": 9.3,
+      "serviced": "yes",
+      "rank": 7
+    },
+    {
+      "bank_ref": "ST-06",
+      "site_name": "Ferry Quay",
+      "lifts": 4,
+      "weight_kg": 1620,
+      "unsaleable_pct": 10.8,
+      "serviced": "yes",
+      "rank": 8
+    },
+    {
+      "bank_ref": "ST-14",
+      "site_name": "Nettle Row",
+      "lifts": 5,
+      "weight_kg": 2345,
+      "unsaleable_pct": 11.6,
+      "serviced": "yes",
+      "rank": 9
+    },
+    {
+      "bank_ref": "ST-03",
+      "site_name": "Elm Park",
+      "lifts": 2,
+      "weight_kg": 895,
+      "unsaleable_pct": 12.4,
+      "serviced": "no",
+      "rank": 10
+    },
+    {
+      "bank_ref": "ST-13",
+      "site_name": "Larch Close",
+      "lifts": 4,
+      "weight_kg": 1270,
+      "unsaleable_pct": 13.2,
+      "serviced": "yes",
+      "rank": 11
+    },
+    {
+      "bank_ref": "ST-09",
+      "site_name": "Ivy Bridge",
+      "lifts": 2,
+      "weight_kg": 830,
+      "unsaleable_pct": 13.6,
+      "serviced": "no",
+      "rank": 12
+    }
+  ],
+  "january_banks": {
+    "ST-01": 10180,
+    "ST-02": 9735,
+    "ST-03": 9205,
+    "ST-04": 8220,
+    "ST-05": 10100,
+    "ST-06": 11340,
+    "ST-08": 10680,
+    "ST-09": 10530,
+    "ST-10": 9585,
+    "ST-11": 9090
+  },
+  "faults": [
+    "F-01",
+    "F-02",
+    "F-03",
+    "F-04",
+    "F-05",
+    "F-06",
+    "F-07"
+  ]
+}
