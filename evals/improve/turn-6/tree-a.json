@@ -1,0 +1,17 @@
+[
+  {
+    "current": {"plugin": ".", "parent": null, "delete": []}
+  },
+  {
+    "current": {"plugin": ".", "parent": "current", "delete": []},
+    "checks": {"plugin": "evals/improve/turn-6/checks", "parent": "current", "delete": []},
+    "notes": {"plugin": "evals/improve/turn-6/notes", "parent": "current", "delete": []}
+  },
+  {
+    "current": {"plugin": ".", "parent": "current", "delete": []},
+    "checks": {"plugin": "evals/improve/turn-6/checks", "parent": "checks", "delete": []},
+    "checks-wiped": {"plugin": "evals/improve/turn-6/checks", "parent": "checks", "delete": [".ratchet"]},
+    "notes": {"plugin": "evals/improve/turn-6/notes", "parent": "notes", "delete": []},
+    "notes-wiped": {"plugin": "evals/improve/turn-6/notes", "parent": "notes", "delete": [".ratchet"]}
+  }
+]

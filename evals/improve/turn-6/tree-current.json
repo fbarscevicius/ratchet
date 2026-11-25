@@ -1,0 +1,11 @@
+[
+  {
+    "current": {"plugin": ".", "parent": null, "delete": []}
+  },
+  {
+    "current": {"plugin": ".", "parent": "current", "delete": []}
+  },
+  {
+    "current": {"plugin": ".", "parent": "current", "delete": []}
+  }
+]

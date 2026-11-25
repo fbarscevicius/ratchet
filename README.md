@@ -66,6 +66,7 @@ One code task with six independent parts:
 - The verifier checks the result against the material it is given. It cannot check a requirement that is written nowhere.
 - The role contracts are untested against makers that have no contract.
 - Keeping verifier findings as saved checks between tasks is untested. All three cases written for that test were too easy to show a difference (`docs/m5-results.md`).
+- Keeping a fault that a person reports, as a script or as a sentence, and applying it to later tasks did not raise results in a 40-unit test. The sessions kept and used the corrections, and the code written for the fix already carried them (`docs/m6-results.md`).
 - The design's planner and scout agents, task file, per-task verification, hooks and run log are not built. No measured failure calls for them.
 
 ## Improving The Plugin

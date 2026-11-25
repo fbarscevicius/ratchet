@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROJECTS = Path.home() / ".claude" / "projects"
 CHECK_TIMEOUT_SECONDS = 120
 DETAIL_CHARS = 500
+PLUGIN_PARTS = (".claude-plugin", "agents", "skills", "roles")
 # Runs check.py as __main__ with argv [check.py, work, ...]; an uncaught exception exits 3, SystemExit keeps its code.
 CHECK_WRAPPER = """import runpy, sys, traceback
 sys.argv = sys.argv[1:]
@@ -70,6 +71,22 @@ def parse_score(stdout):
     """Fraction k/n when the final non-blank line is a valid `SCORE k/n`, else None."""
     counts = parse_counts(stdout)
     return counts[0] / counts[1] if counts else None
+
+
+def check_score(outcome, stdout):
+    """Share of checkpoints of one check: 1.0 on a pass, the SCORE fraction below 1 on a fail, else 0."""
+    if outcome == "pass":
+        return 1.0
+    partial = parse_score(stdout) if outcome == "fail" else None
+    # A failing exit never earns a full score; a broken check or timeout earns nothing.
+    return partial if partial is not None and partial < 1.0 else 0.0
+
+
+def copy_plugin(source, dest):
+    """Copy the plugin parts under source into dest, over what dest already holds."""
+    for name in PLUGIN_PARTS:
+        if (source / name).is_dir():
+            shutil.copytree(source / name, dest / name, dirs_exist_ok=True)
 
 
 def run_check(check, work, step=None):
@@ -182,9 +199,7 @@ def run_once(case, run_index, arm, model, effort, plugin_dir, isolation, launch=
             # The check runs even after an error: partial work can still pass.
             outcome, stdout, detail = run_check(check, work, k if sequence else None)
             passed = outcome == "pass"
-            partial = parse_score(stdout) if outcome == "fail" else None
-            # A failing exit never earns a full score; a broken check or timeout earns nothing.
-            score = 1.0 if passed else partial if partial is not None and partial < 1.0 else 0.0
+            score = check_score(outcome, stdout)
             if outcome != "broken":
                 check_output = detail
             else:
@@ -307,9 +322,7 @@ def main(argv=None, launch=subprocess.run):
         plugin_copy = None
         if args.plugin_dir:
             plugin_copy = Path(plugin_tmp) / "plugin"
-            for name in (".claude-plugin", "agents", "skills", "roles"):
-                if (args.plugin_dir / name).is_dir():
-                    shutil.copytree(args.plugin_dir / name, plugin_copy / name)
+            copy_plugin(args.plugin_dir, plugin_copy)
         out.parent.mkdir(parents=True, exist_ok=True)
         try:
             sink = out.open("x")

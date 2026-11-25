@@ -1,0 +1,14 @@
+site_id,name,region,loads,tonnes,contamination_pct,target_met,rank
+S08,Heath Corner,West,4,9.00,2.2,yes,1
+S03,Castle Yard,West,7,11.67,2.6,yes,2
+S01,Alder Street,North,5,8.57,3.3,yes,3
+S05,Elm Park,East,7,11.34,3.8,yes,4
+S10,Juniper Way,North,3,5.01,4.2,no,5
+S02,Brook Lane,North,5,9.66,4.6,yes,6
+S04,Dene Road,East,4,5.30,5.1,yes,7
+S11,Kiln Lane,East,6,10.95,5.5,yes,8
+S13,Mill Green,East,5,7.97,5.9,yes,9
+S06,Ferry Quay,West,5,7.40,6.4,yes,10
+S14,Nettle Row,North,6,10.90,6.8,yes,11
+S09,Ivy Bridge,East,2,2.02,7.0,,12
+S12,Larch Close,West,4,8.09,8.6,yes,13
